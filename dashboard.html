@@ -163,9 +163,24 @@
 
         </section>
 
-        <!-- COLUMNA 3: Margen de apoyo lateral derecho simétrico -->
+        <!-- COLUMNA 3: Zona de Notas -->
         <aside id="right-margin-area">
-            <section class="task-form-card" style="height: fit-content; position: sticky; top: 90px; background: transparent; box-shadow: none; border: none; padding: 0;"></section>
+            <section id="notes-wrapper-card" class="notes-card">
+                <div class="notes-header">
+                    <h3>📝 Notas</h3>
+                    <span id="notes-status" class="notes-status">Sin cambios</span>
+                </div>
+                <textarea
+                    id="user-notes-textarea"
+                    class="notes-textarea"
+                    placeholder="Escribe aquí lo que quieras... Se respetarán espacios, saltos de línea y puntos y aparte."
+                ></textarea>
+                <div class="notes-footer">
+                    <button type="button" id="save-notes-btn" class="btn-primary notes-save-btn">
+                        Guardar
+                    </button>
+                </div>
+            </section>
         </aside>
 
     </main>

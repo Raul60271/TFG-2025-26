@@ -230,6 +230,12 @@ const profileTrigger = document.getElementById('profile-trigger');
 const profileDropdown = document.getElementById('profile-dropdown');
 const toastNotification = document.getElementById('toast-notification');
 
+// Referencias de Notas compartidas del usuario
+const userNotesTextarea = document.getElementById('user-notes-textarea');
+const saveNotesBtn = document.getElementById('save-notes-btn');
+const notesStatusSpan = document.getElementById('notes-status');
+let savedNotesValue = '';
+
 // Referencias del Listado y Paneles
 const groupsListContainer = document.getElementById('groups-list');
 const groupDetailPanel = document.getElementById('group-detail-panel');
@@ -390,6 +396,77 @@ function showToast(message, type) {
     toastNotification.textContent = message;
     toastNotification.className = `toast show ${type}`;
     setTimeout(() => { toastNotification.classList.remove('show'); }, 3500);
+}
+
+// --- GESTIÓN DE NOTAS COMPARTIDAS DEL USUARIO ---
+async function loadUserNotes(userId) {
+    if (!userNotesTextarea) return;
+
+    const { data, error } = await supabase
+        .from('users')
+        .select('notes')
+        .eq('id', userId)
+        .single();
+
+    if (error) {
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Error al cargar';
+        return;
+    }
+
+    const loadedNotes = data && typeof data.notes === 'string' ? data.notes : '';
+    savedNotesValue = loadedNotes;
+    userNotesTextarea.value = loadedNotes;
+
+    if (notesStatusSpan) {
+        notesStatusSpan.textContent = 'Guardado';
+    }
+}
+
+async function saveUserNotes() {
+    if (!userNotesTextarea || !currentUserId) return;
+
+    const notesToSave = userNotesTextarea.value;
+
+    if (saveNotesBtn) {
+        saveNotesBtn.disabled = true;
+        saveNotesBtn.textContent = 'Guardando...';
+    }
+
+    try {
+        const { error } = await supabase
+            .from('users')
+            .update({
+                notes: notesToSave,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', currentUserId);
+
+        if (error) throw error;
+
+        savedNotesValue = notesToSave;
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Guardado';
+        showToast('Notas guardadas con éxito', 'success');
+    } catch (err) {
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Error al guardar';
+        showToast('Error al guardar las notas: ' + err.message, 'error');
+    } finally {
+        if (saveNotesBtn) {
+            saveNotesBtn.disabled = false;
+            saveNotesBtn.textContent = 'Guardar';
+        }
+    }
+}
+
+function initNotesWidget() {
+    if (!userNotesTextarea || !saveNotesBtn) return;
+
+    userNotesTextarea.addEventListener('input', () => {
+        if (!notesStatusSpan) return;
+        notesStatusSpan.textContent =
+            userNotesTextarea.value !== savedNotesValue ? 'Sin guardar' : 'Guardado';
+    });
+
+    saveNotesBtn.addEventListener('click', saveUserNotes);
 }
 
 // --- MODAL Y GESTIÓN DE MÚLTIPLES ARCHIVOS EN GRUPO (CREACIÓN Y EDICIÓN) ---
@@ -1524,7 +1601,7 @@ function renderGroupTasks(tasks) {
                     ${recurrenceBadgeMarkup}
                     ${dueDateMarkup}
                 </div>
-                ${task.description ? `<p style="color: inherit; opacity: 0.85;">${task.description}</p>` : ''}
+                ${task.description ? `<p class="task-description-text" style="color: inherit; opacity: 0.85;"></p>` : ''}
                 
                 <div style="margin-top: 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                     ${assigneeElementMarkup}
@@ -1548,6 +1625,11 @@ function renderGroupTasks(tasks) {
                 ` : ''}
             </div>
         `;
+
+        if (task.description) {
+            const descEl = item.querySelector('.task-description-text');
+            if (descEl) descEl.textContent = task.description;
+        }
 
         if (canManage) {
             const assigneeSelect = item.querySelector('.change-assignee-select');
@@ -1648,7 +1730,7 @@ groupTaskForm.addEventListener('submit', async (e) => {
     addGroupTaskBtn.textContent = 'Subiendo...';
 
     const title = groupTaskTitle.value.trim();
-    const description = groupTaskDesc.value.trim();
+    const description = groupTaskDesc.value;
     const assignedTo = groupTaskAssignee.value;
     const tagId = groupTaskTagInput && groupTaskTagInput.value ? groupTaskTagInput.value : null;
     const todayStr = formatLocalDate(new Date());
@@ -2130,6 +2212,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     initGroupFilesModal();
     initGroupRecurrenceModal();
     initGroupNewTagColorGrid();
+    initNotesWidget();
     const uId = await checkAuthAndLoadProfile();
-    if (uId) await loadGroups();
+    if (uId) {
+        await loadUserNotes(uId);
+        await loadGroups();
+    }
 });

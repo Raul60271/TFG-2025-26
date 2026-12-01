@@ -230,6 +230,12 @@ const taskDescInput = document.getElementById('task-desc');
 const taskDateInput = document.getElementById('task-date');
 const taskListContainer = document.getElementById('task-list');
 
+// Referencias de Notas en columna derecha
+const userNotesTextarea = document.getElementById('user-notes-textarea');
+const saveNotesBtn = document.getElementById('save-notes-btn');
+const notesStatusSpan = document.getElementById('notes-status');
+let savedNotesValue = '';
+
 // Referencias de Múltiples Archivos (Botón y Modal)
 const openFilesModalBtn = document.getElementById('open-files-modal-btn');
 const filesCountDisplay = document.getElementById('files-count-display');
@@ -313,6 +319,77 @@ function showToast(message, type) {
     toastNotification.textContent = message;
     toastNotification.className = `toast show ${type}`;
     setTimeout(() => { toastNotification.classList.remove('show'); }, 3500);
+}
+
+// --- GESTIÓN DE NOTAS DEL USUARIO ---
+async function loadUserNotes(userId) {
+    if (!userNotesTextarea) return;
+
+    const { data, error } = await supabase
+        .from('users')
+        .select('notes')
+        .eq('id', userId)
+        .single();
+
+    if (error) {
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Error al cargar';
+        return;
+    }
+
+    const loadedNotes = data && typeof data.notes === 'string' ? data.notes : '';
+    savedNotesValue = loadedNotes;
+    userNotesTextarea.value = loadedNotes;
+
+    if (notesStatusSpan) {
+        notesStatusSpan.textContent = 'Guardado';
+    }
+}
+
+async function saveUserNotes() {
+    if (!userNotesTextarea || !currentUserId) return;
+
+    const notesToSave = userNotesTextarea.value;
+
+    if (saveNotesBtn) {
+        saveNotesBtn.disabled = true;
+        saveNotesBtn.textContent = 'Guardando...';
+    }
+
+    try {
+        const { error } = await supabase
+            .from('users')
+            .update({
+                notes: notesToSave,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', currentUserId);
+
+        if (error) throw error;
+
+        savedNotesValue = notesToSave;
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Guardado';
+        showToast('Notas guardadas con éxito', 'success');
+    } catch (err) {
+        if (notesStatusSpan) notesStatusSpan.textContent = 'Error al guardar';
+        showToast('Error al guardar las notas: ' + err.message, 'error');
+    } finally {
+        if (saveNotesBtn) {
+            saveNotesBtn.disabled = false;
+            saveNotesBtn.textContent = 'Guardar';
+        }
+    }
+}
+
+function initNotesWidget() {
+    if (!userNotesTextarea || !saveNotesBtn) return;
+
+    userNotesTextarea.addEventListener('input', () => {
+        if (!notesStatusSpan) return;
+        notesStatusSpan.textContent =
+            userNotesTextarea.value !== savedNotesValue ? 'Sin guardar' : 'Guardado';
+    });
+
+    saveNotesBtn.addEventListener('click', saveUserNotes);
 }
 
 // --- MODAL Y GESTIÓN DE MÚLTIPLES ARCHIVOS (CREACIÓN Y EDICIÓN) ---
@@ -1179,7 +1256,7 @@ function renderTasks(tasks) {
                     ${recurrenceBadgeMarkup}
                     ${dueDateMarkup}
                 </div>
-                ${task.description ? `<p style="color: inherit; opacity: 0.85;">${task.description}</p>` : ''}
+                ${task.description ? `<p class="task-description-text" style="color: inherit; opacity: 0.85;"></p>` : ''}
                 ${filesMarkup}
             </div>
             <div class="task-actions">
@@ -1193,6 +1270,11 @@ function renderTasks(tasks) {
                 <button class="btn-icon delete-btn" title="Borrar" style="color: inherit;">🗑️</button>
             </div>
         `;
+
+        if (task.description) {
+            const descEl = taskElement.querySelector('.task-description-text');
+            if (descEl) descEl.textContent = task.description;
+        }
 
         const completeBtn = taskElement.querySelector('.complete-btn');
         completeBtn.addEventListener('click', () => toggleTaskCompletion(task));
@@ -1486,8 +1568,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     initFilesModal();
     initRecurrenceModal();
     initNewTagColorGrid();
+    initNotesWidget();
     const userId = await checkAuthAndLoadProfile();
     if (userId) {
+        await loadUserNotes(userId);
         await loadUserTags(userId);
         await loadTasks(userId);
     }

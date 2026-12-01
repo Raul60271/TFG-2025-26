@@ -877,3 +877,80 @@ body {
 .notification-delete-btn:hover {
     background-color: #ffe6e6;
 }
+
+/* Respetar exactamente saltos de línea, espacios y puntos y aparte en descripciones de tareas */
+.task-content p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* --- ZONA DE NOTAS EN COLUMNA DERECHA --- */
+.notes-card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 90px;
+}
+
+.notes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+}
+
+.notes-header h3 {
+    margin: 0;
+    font-size: 1.1em;
+    color: #333;
+}
+
+.notes-status {
+    font-size: 12px;
+    color: #777;
+}
+
+.notes-textarea {
+    width: 100%;
+    min-height: 240px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #333;
+    background-color: #fff;
+    resize: vertical;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    outline: none;
+}
+
+.notes-textarea:focus {
+    border-color: #007bff;
+}
+
+.notes-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.notes-save-btn {
+    width: auto;
+    padding: 8px 18px;
+    font-size: 14px;
+}
+
+@media (max-width: 1024px) {
+    .notes-card {
+        position: static;
+        top: auto;
+    }
+}
