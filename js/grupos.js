@@ -7,6 +7,8 @@ import {
     refreshNotificationsPanel
 } from './notifications.js';
 
+const DARK_MODE_STORAGE_KEY = 'app_dark_mode';
+
 // --- MAPEO DE COLORES PREESTABLECIDOS ---
 const TASK_COLORS = {
     blanco: { bg: '#ffffff', text: '#333333', border: '#cccccc' },
@@ -33,6 +35,15 @@ const WEEKDAY_SHORT_NAMES = {
     6: 'S',
     0: 'D'
 };
+
+// --- TEMA OSCURO ---
+function getSavedDarkMode() {
+    return localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+}
+
+function applyDarkMode(enabled) {
+    document.body.classList.toggle('dark-mode', Boolean(enabled));
+}
 
 // --- UTILIDADES DE FECHAS Y PERIODICIDAD ---
 function parseLocalDate(dateStr) {
@@ -874,7 +885,7 @@ function renderGroupTagDropdowns() {
         const allItem = document.createElement('button');
         allItem.type = 'button';
         allItem.className = `tag-option-item ${groupFilterTagInput.value === 'all' ? 'selected' : ''}`;
-        allItem.innerHTML = `<span>🏷️ Etiquetas (Todas)</span>`;
+        allItem.innerHTML = '<span>🏷️ Etiquetas (Todas)</span>';
         allItem.addEventListener('click', () => {
             groupFilterTagInput.value = 'all';
             groupFilterTagPreviewText.textContent = '🏷️ Etiquetas (Todas)';
@@ -1087,7 +1098,12 @@ async function checkAuthAndLoadProfile() {
 
     currentUserId = session.user.id;
 
-    const { data: userData } = await supabase.from('users').select('username, profile_picture_url').eq('id', currentUserId).single();
+    const { data: userData } = await supabase
+        .from('users')
+        .select('username, profile_picture_url, dark_mode')
+        .eq('id', currentUserId)
+        .single();
+
     if (userData) {
         userNameSpan.textContent = userData.username;
         const placeholder = document.getElementById('avatar-placeholder');
@@ -1098,6 +1114,11 @@ async function checkAuthAndLoadProfile() {
             placeholder.classList.add('hidden');
         } else {
             placeholder.textContent = userData.username.charAt(0);
+        }
+
+        if (typeof userData.dark_mode === 'boolean') {
+            localStorage.setItem(DARK_MODE_STORAGE_KEY, String(userData.dark_mode));
+            applyDarkMode(userData.dark_mode);
         }
     }
     return currentUserId;
@@ -2209,6 +2230,7 @@ confirmKickBtn.addEventListener('click', async () => {
 
 // --- INICIALIZACIÓN ---
 window.addEventListener('DOMContentLoaded', async () => {
+    applyDarkMode(getSavedDarkMode());
     initGroupFilesModal();
     initGroupRecurrenceModal();
     initGroupNewTagColorGrid();

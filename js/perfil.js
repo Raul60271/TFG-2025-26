@@ -1,10 +1,19 @@
 import { supabase } from './supabase.js';
 
+const DARK_MODE_STORAGE_KEY = 'app_dark_mode';
+
 // --- REFERENCIAS HTML ---
+const headerUserName = document.getElementById('header-user-name');
+const headerUserAvatar = document.getElementById('header-user-avatar');
+const headerAvatarPlaceholder = document.getElementById('header-avatar-placeholder');
+const profileTrigger = document.getElementById('profile-trigger');
+const profileDropdown = document.getElementById('profile-dropdown');
+const logoutBtn = document.getElementById('logout-btn');
+
 const displayUsername = document.getElementById('display-username');
 const displayEmail = document.getElementById('display-email');
 
-// Referencias del Avatar
+// Referencias del Avatar principal
 const avatarPreview = document.getElementById('avatar-preview');
 const avatarPlaceholder = document.getElementById('avatar-placeholder');
 
@@ -32,11 +41,75 @@ const toastNotification = document.getElementById('toast-notification');
 let currentUserId = null;
 let currentAvatarUrl = null;
 
+// --- TEMA OSCURO ---
+function getSavedDarkMode() {
+    return localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+}
+
+function applyDarkMode(enabled) {
+    document.body.classList.toggle('dark-mode', Boolean(enabled));
+}
+
 // --- SISTEMA DE NOTIFICACIONES ---
 function showToast(message, type) {
     toastNotification.textContent = message;
     toastNotification.className = `toast show ${type}`;
     setTimeout(() => { toastNotification.classList.remove('show'); }, 4000);
+}
+
+// --- ACTUALIZAR AVATAR EN CABECERA Y PERFIL ---
+function renderAvatars(username, avatarUrl) {
+    const initial = (username || '?').charAt(0);
+
+    if (headerUserName && username) {
+        headerUserName.textContent = username;
+    }
+
+    if (avatarUrl) {
+        avatarPreview.src = avatarUrl;
+        avatarPreview.classList.remove('hidden');
+        avatarPlaceholder.classList.add('hidden');
+
+        if (headerUserAvatar && headerAvatarPlaceholder) {
+            headerUserAvatar.src = avatarUrl;
+            headerUserAvatar.classList.remove('hidden');
+            headerAvatarPlaceholder.classList.add('hidden');
+        }
+    } else {
+        avatarPlaceholder.textContent = initial;
+        avatarPreview.classList.add('hidden');
+        avatarPlaceholder.classList.remove('hidden');
+
+        if (headerUserAvatar && headerAvatarPlaceholder) {
+            headerAvatarPlaceholder.textContent = initial;
+            headerUserAvatar.classList.add('hidden');
+            headerAvatarPlaceholder.classList.remove('hidden');
+        }
+    }
+}
+
+// --- MENÚ DESPLEGABLE PERFIL Y CERRAR SESIÓN ---
+if (profileTrigger && profileDropdown) {
+    profileTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        profileDropdown.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!profileTrigger.contains(e.target) && !profileDropdown.contains(e.target)) {
+            profileDropdown.classList.add('hidden');
+        }
+    });
+}
+
+if (logoutBtn) {
+    logoutBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const { error } = await supabase.auth.signOut();
+        if (!error) {
+            window.location.href = 'index.html';
+        }
+    });
 }
 
 // --- 1. CARGAR DATOS DEL USUARIO Y ESTADÍSTICAS ---
@@ -58,23 +131,19 @@ async function loadProfileData() {
 
     const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('username, profile_picture_url')
+        .select('username, profile_picture_url, dark_mode')
         .eq('id', currentUserId)
         .single();
 
     if (userData && !userError) {
+        currentAvatarUrl = userData.profile_picture_url || null;
         displayUsername.textContent = userData.username;
-        editUsernameInput.value = userData.username; 
-        
-        if (userData.profile_picture_url) {
-            currentAvatarUrl = userData.profile_picture_url;
-            avatarPreview.src = currentAvatarUrl;
-            avatarPreview.classList.remove('hidden');
-            avatarPlaceholder.classList.add('hidden');
-        } else {
-            avatarPlaceholder.textContent = userData.username.charAt(0);
-            avatarPreview.classList.add('hidden');
-            avatarPlaceholder.classList.remove('hidden');
+        editUsernameInput.value = userData.username;
+        renderAvatars(userData.username, currentAvatarUrl);
+
+        if (typeof userData.dark_mode === 'boolean') {
+            localStorage.setItem(DARK_MODE_STORAGE_KEY, String(userData.dark_mode));
+            applyDarkMode(userData.dark_mode);
         }
     }
 
@@ -82,7 +151,7 @@ async function loadProfileData() {
         .from('personal_tasks')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', currentUserId);
-    
+
     const { count: completedTasks } = await supabase
         .from('personal_tasks')
         .select('*', { count: 'exact', head: true })
@@ -95,7 +164,7 @@ async function loadProfileData() {
 
 // --- 2. CONTROL DEL MODAL DE EDICIÓN ---
 openEditBtn.addEventListener('click', () => {
-    editUsernameInput.value = displayUsername.textContent; 
+    editUsernameInput.value = displayUsername.textContent;
     editPasswordInput.value = '';
     editModal.classList.remove('hidden');
 });
@@ -107,7 +176,7 @@ cancelEditBtn.addEventListener('click', () => {
 // --- 3. GUARDAR CAMBIOS DE PERFIL ---
 editForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const originalBtnText = saveBtn.textContent;
     saveBtn.textContent = 'Guardando...';
     saveBtn.disabled = true;
@@ -132,13 +201,13 @@ editForm.addEventListener('submit', async (e) => {
             const { data: publicUrlData } = supabase.storage
                 .from('avatars')
                 .getPublicUrl(fileName);
-            
+
             updatedAvatarUrl = publicUrlData.publicUrl;
         }
 
         const { error: dbUpdateError } = await supabase
             .from('users')
-            .update({ 
+            .update({
                 username: newUsername,
                 profile_picture_url: updatedAvatarUrl
             })
@@ -159,21 +228,13 @@ editForm.addEventListener('submit', async (e) => {
             if (authUpdateError) throw new Error('Error al cambiar la contraseña.');
         }
 
+        currentAvatarUrl = updatedAvatarUrl;
         showToast('¡Perfil actualizado con éxito!', 'success');
-        
         displayUsername.textContent = newUsername;
-        if (updatedAvatarUrl) {
-            avatarPreview.src = updatedAvatarUrl;
-            avatarPreview.classList.remove('hidden');
-            avatarPlaceholder.classList.add('hidden');
-        } else {
-            avatarPlaceholder.textContent = newUsername.charAt(0);
-            avatarPreview.classList.add('hidden');
-            avatarPlaceholder.classList.remove('hidden');
-        }
-        
-        editModal.classList.add('hidden'); 
-        editAvatarInput.value = ''; 
+        renderAvatars(newUsername, updatedAvatarUrl);
+
+        editModal.classList.add('hidden');
+        editAvatarInput.value = '';
 
     } catch (error) {
         showToast(error.message, 'error');
@@ -197,12 +258,10 @@ confirmDeleteBtn.addEventListener('click', async () => {
     confirmDeleteBtn.disabled = true;
 
     try {
-        // Llamada a la función RPC de SQL para borrar el usuario de auth.users
         const { error: deleteError } = await supabase.rpc('delete_my_user');
 
         if (deleteError) throw new Error('No se pudo eliminar la cuenta del sistema.');
 
-        // Cerra sesión después del borrado
         await supabase.auth.signOut();
         window.location.href = 'index.html';
 
@@ -216,4 +275,7 @@ confirmDeleteBtn.addEventListener('click', async () => {
 });
 
 // --- INICIALIZACIÓN ---
-window.addEventListener('DOMContentLoaded', loadProfileData);
+window.addEventListener('DOMContentLoaded', () => {
+    applyDarkMode(getSavedDarkMode());
+    loadProfileData();
+});

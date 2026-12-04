@@ -1,6 +1,8 @@
 import { supabase } from './supabase.js';
 import { refreshNotificationsPanel } from './notifications.js';
 
+const DARK_MODE_STORAGE_KEY = 'app_dark_mode';
+
 // --- MAPEO DE COLORES PREESTABLECIDOS ---
 const TASK_COLORS = {
     blanco: { bg: '#ffffff', text: '#333333', border: '#cccccc' },
@@ -27,6 +29,20 @@ const WEEKDAY_SHORT_NAMES = {
     6: 'S',
     0: 'D'
 };
+
+const MONTH_NAMES = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
+// --- TEMA OSCURO ---
+function getSavedDarkMode() {
+    return localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+}
+
+function applyDarkMode(enabled) {
+    document.body.classList.toggle('dark-mode', Boolean(enabled));
+}
 
 // --- UTILIDADES DE FECHAS Y PERIODICIDAD ---
 function parseLocalDate(dateStr) {
@@ -210,7 +226,10 @@ function getRecurrenceBadgeText(task) {
         const order = [1, 2, 3, 4, 5, 6, 0];
         const days = Array.isArray(task.recurrence_days) ? task.recurrence_days : [];
         const sortedLabels = order.filter(d => days.includes(d)).map(d => WEEKDAY_SHORT_NAMES[d]);
-        return sortedLabels.length > 0 ? `🔁 Semanal (${sortedLabels.join(', ')})` : '🔁 1 vez a la semana';
+        if (sortedLabels.length > 0) {
+            return `🔁 Semanal (${sortedLabels.join(', ')})`;
+        }
+        return '🔁 1 vez a la semana';
     }
     if (type === 'monthly') return '🔁 Cada 30 días';
     if (type === 'yearly') return '🔁 1 vez al año';
@@ -418,8 +437,7 @@ function renderTempFilesList() {
         li.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 13px; color: #333; background: #fff;';
 
         const nameSpan = document.createElement('span');
-        const badgeLabel = item.kind === 'existing' ? ' (guardado)' : '';
-        nameSpan.textContent = `📄 ${item.name}${badgeLabel}`;
+        nameSpan.textContent = `📄 ${item.name}${item.kind === 'existing' ? ' (guardado)' : ''}`;
         nameSpan.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 85%;';
         nameSpan.title = item.name;
 
@@ -594,7 +612,7 @@ function initRecurrenceModal() {
     saveRecurrenceBtn.addEventListener('click', () => {
         const chosenType = modalRecurrenceSelect.value;
         if (chosenType === 'weekly' && tempWeeklyDays.length === 0) {
-            showToast('Selecciona al menos un día de la semana', 'error');
+            showToast('Selecciona al menos un día de la semana para repetir', 'error');
             return;
         }
 
@@ -939,7 +957,7 @@ async function checkAuthAndLoadProfile() {
     currentUserId = session.user.id;
     const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('username, profile_picture_url')
+        .select('username, profile_picture_url, dark_mode')
         .eq('id', currentUserId)
         .single();
 
@@ -957,6 +975,11 @@ async function checkAuthAndLoadProfile() {
             avatarPlaceholder.textContent = userData.username.charAt(0);
             userAvatar.classList.add('hidden');
             avatarPlaceholder.classList.remove('hidden');
+        }
+
+        if (typeof userData.dark_mode === 'boolean') {
+            localStorage.setItem(DARK_MODE_STORAGE_KEY, String(userData.dark_mode));
+            applyDarkMode(userData.dark_mode);
         }
     }
     return currentUserId; 
@@ -1058,12 +1081,7 @@ function renderCalendar() {
     const year = currentCalendarDate.getFullYear();
     const month = currentCalendarDate.getMonth();
 
-    const monthNames = [
-        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-    ];
-    
-    calendarMonthName.textContent = monthNames[month];
+    calendarMonthName.textContent = MONTH_NAMES[month];
     if (calendarYearInput && document.activeElement !== calendarYearInput) {
         calendarYearInput.value = year;
     }
@@ -1565,10 +1583,12 @@ confirmDeleteBtn.addEventListener('click', async () => {
 
 // --- INICIALIZACIÓN ---
 window.addEventListener('DOMContentLoaded', async () => {
+    applyDarkMode(getSavedDarkMode());
     initFilesModal();
     initRecurrenceModal();
     initNewTagColorGrid();
     initNotesWidget();
+    renderCalendar();
     const userId = await checkAuthAndLoadProfile();
     if (userId) {
         await loadUserNotes(userId);
