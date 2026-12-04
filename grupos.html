@@ -45,7 +45,7 @@
                             <button id="prev-month-btn" class="calendar-nav-btn" title="Mes anterior">‹</button>
                             
                             <div style="display: flex; align-items: center; gap: 4px;">
-                                <span id="calendar-month-name" style="font-size: 1.1em; font-weight: bold; color: #333;">Cargando...</span>
+                                <span id="calendar-month-name" style="font-size: 1.1em; font-weight: bold;">Cargando...</span>
                                 <input type="number" id="calendar-year-input" min="2000" max="2100" title="Haz clic para escribir o cambiar el año">
                             </div>
 
@@ -66,7 +66,7 @@
                         <span id="notifications-count-badge" class="notifications-badge">0</span>
                     </div>
                     <ul id="notifications-list" class="notifications-list">
-                        <li class="empty-state" style="font-size: 13px; color: #888; text-align: center; padding: 12px 0;">No tienes notificaciones.</li>
+                        <li class="empty-state" style="font-size: 13px; text-align: center; padding: 12px 0;">No tienes notificaciones.</li>
                     </ul>
                 </div>
             </div>
@@ -79,21 +79,20 @@
                 <div id="group-detail-panel" class="hidden">
                     
                     <div style="border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap;">
-                            <div>
-                                <h2 id="selected-group-name" style="color: #007bff; margin: 0 0 5px 0;">👥 Nombre del Grupo</h2>
-                                <p id="selected-group-desc" style="color: #666; margin: 0;">Descripción del grupo...</p>
-                            </div>
-                            <div id="admin-group-actions" class="hidden" style="display: flex; gap: 10px;">
-                                <button id="open-edit-group-btn" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;">✏️ Editar Grupo</button>
+                        <h2 id="selected-group-name" style="color: #007bff; margin: 0 0 5px 0;">👥 Nombre del Grupo</h2>
+                        <p id="selected-group-desc" style="margin: 0 0 12px 0;">Descripción del grupo...</p>
+                        <div id="group-actions-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%;">
+                            <div id="admin-group-actions" class="hidden" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                                <button id="open-edit-group-btn" class="btn-secondary" style="padding: 6px 12px; font-size: 13px; border: none;">✏️ Editar Grupo</button>
                                 <button id="open-add-member-btn" class="btn-primary" style="padding: 6px 12px; font-size: 13px; width: auto;">👤 Editar Miembros</button>
                                 <button id="open-delete-group-btn" class="btn-danger" style="padding: 6px 12px; font-size: 13px; width: auto; background-color: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer;">🗑️ Eliminar Grupo</button>
                             </div>
+                            <button type="button" id="open-leave-group-btn" class="btn-secondary hidden" style="padding: 6px 12px; font-size: 13px; border: none; margin-left: auto;">🚪 Salir del grupo</button>
                         </div>
                     </div>
 
                     <div class="task-form-card" style="margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                        <h4 style="margin-top: 0; margin-bottom: 15px; color: #333;">Nueva Tarea de Grupo</h4>
+                        <h4 style="margin-top: 0; margin-bottom: 15px;">Nueva Tarea de Grupo</h4>
                         <form id="group-task-form">
                             <div class="form-group">
                                 <input type="text" id="group-task-title" required placeholder="Nombre de la tarea...">
@@ -103,7 +102,7 @@
                             </div>
                             
                             <div class="form-group" id="assignee-block" style="margin-bottom: 15px;">
-                                <label for="group-task-assignee" style="font-size: 13px; font-weight: bold; color: #555; display: block; margin-bottom: 5px;">Asignar a:</label>
+                                <label for="group-task-assignee" style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">Asignar a:</label>
                                 <select id="group-task-assignee" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
                                 </select>
                             </div>
@@ -114,12 +113,12 @@
                                     <button type="button" id="open-group-files-modal-btn" class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; border: none; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px;">
                                         📎 Adjuntar archivos (opcional)
                                     </button>
-                                    <span id="group-files-count-display" class="file-name" style="font-size: 13px; color: #666;">Ningún archivo...</span>
+                                    <span id="group-files-count-display" class="file-name" style="font-size: 13px;">Ningún archivo...</span>
                                 </div>
                                 
                                 <!-- SELECTOR DE ETIQUETAS EN CREACIÓN DE GRUPO -->
                                 <div style="display: flex; align-items: center; gap: 10px;">
-                                    <label style="font-size: 13px; font-weight: bold; color: #555;">🏷️ Etiqueta:</label>
+                                    <label style="font-size: 13px; font-weight: bold;">🏷️ Etiqueta:</label>
                                     <div class="tag-dropdown-wrapper">
                                         <button type="button" id="group-task-tag-trigger" class="btn-secondary" style="display: flex; align-items: center; gap: 8px; height: 35px; box-sizing: border-box; cursor: pointer;">
                                             <span id="group-task-tag-preview-dot" class="tag-color-dot" style="background-color: #ffffff; border: 1px solid #ccc;"></span>
@@ -142,7 +141,7 @@
                                 <div>
                                     <label class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0;">
                                         📅 
-                                        <input type="date" id="group-task-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; color: #333; cursor: pointer; outline: none;">
+                                        <input type="date" id="group-task-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
                                     </label>
                                 </div>
                             </div>
@@ -158,13 +157,13 @@
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             
                             <!-- 1. Buscador -->
-                            <input type="text" id="group-search-task" class="btn-secondary" placeholder="🔍 Buscar tarea..." style="padding: 6px 12px; border: none; font-size: 13px; outline: none; font-family: inherit; height: 35px; box-sizing: border-box; width: 140px; color: #333;">
+                            <input type="text" id="group-search-task" class="btn-secondary" placeholder="🔍 Buscar tarea..." style="padding: 6px 12px; border: none; font-size: 13px; outline: none; font-family: inherit; height: 35px; box-sizing: border-box; width: 140px;">
                             
                             <!-- 2. Filtro de Archivo -->
-                            <select id="group-filter-file" class="btn-secondary" style="padding: 6px 10px; border: none; font-size: 13px; outline: none; cursor: pointer; font-family: inherit; height: 35px; box-sizing: border-box; color: #333;">
-                                <option value="all" style="background: #fff; color: #333;">📎 Archivos (Todos)</option>
-                                <option value="with" style="background: #fff; color: #333;">Con archivo</option>
-                                <option value="without" style="background: #fff; color: #333;">Sin archivo</option>
+                            <select id="group-filter-file" class="btn-secondary" style="padding: 6px 10px; border: none; font-size: 13px; outline: none; cursor: pointer; font-family: inherit; height: 35px; box-sizing: border-box;">
+                                <option value="all">📎 Archivos (Todos)</option>
+                                <option value="with">Con archivo</option>
+                                <option value="without">Sin archivo</option>
                             </select>
 
                             <!-- 3. Filtro desplegable de Etiquetas del Grupo -->
@@ -179,12 +178,12 @@
                             <!-- 4. Selector de Fecha Concreta -->
                             <label class="btn-secondary" style="cursor: pointer; padding: 6px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0; border-radius: 4px;" title="Filtrar por fecha concreta">
                                 📅 
-                                <input type="date" id="group-filter-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; color: #333; cursor: pointer; outline: none;">
+                                <input type="date" id="group-filter-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
                             </label>
 
                             <!-- 5. Botón Limpiar -->
                             <button id="group-clear-filters-btn" class="btn-secondary" style="padding: 6px 14px; font-size: 13px; border: none; cursor: pointer; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px;" title="Limpiar filtros">
-                                ❌ Limpiar
+                                ❌
                             </button>
 
                         </div>
@@ -254,9 +253,9 @@
             </div>
 
             <div style="text-align: left; margin-top: 15px;">
-                <label style="font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 8px;">Archivos seleccionados:</label>
-                <ul id="group-modal-selected-files-list" style="list-style: none; padding: 0; margin: 0; max-height: 190px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px; background-color: #fafafa;">
-                    <li style="padding: 12px; text-align: center; color: #888; font-size: 13px; font-style: italic;">Ningún archivo seleccionado todavía.</li>
+                <label style="font-size: 13px; font-weight: 600; display: block; margin-bottom: 8px;">Archivos seleccionados:</label>
+                <ul id="group-modal-selected-files-list" style="list-style: none; padding: 0; margin: 0; max-height: 190px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px;">
+                    <li style="padding: 12px; text-align: center; font-size: 13px; font-style: italic;">Ningún archivo seleccionado todavía.</li>
                 </ul>
             </div>
 
@@ -369,13 +368,13 @@
             <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">👥 Editar Miembros</h3>
             
             <div style="margin-bottom: 20px;">
-                <h4 style="margin: 0 0 10px 0; font-size: 14px; color: #555;">Miembros actuales:</h4>
+                <h4 style="margin: 0 0 10px 0; font-size: 14px;">Miembros actuales:</h4>
                 <ul id="current-members-list" style="list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px;">
                 </ul>
             </div>
 
             <form id="add-member-form" style="border-top: 1px solid #eee; padding-top: 15px;">
-                <h4 style="margin: 0 0 10px 0; font-size: 14px; color: #555;">Añadir nuevo miembro:</h4>
+                <h4 style="margin: 0 0 10px 0; font-size: 14px;">Añadir nuevo miembro:</h4>
                 <div class="form-group">
                     <input type="email" id="member-email" required placeholder="correo@ejemplo.com" style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                 </div>
@@ -401,7 +400,7 @@
     <div id="delete-group-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">Eliminar Grupo</h3>
-            <p style="text-align: center; color: #333; line-height: 1.5;">¿Estás completamente seguro de que deseas eliminar este grupo?<br><strong style="color: #dc3545;">Se borrarán todas las tareas y miembros asociados de raíz. Esta acción no se puede deshacer.</strong></p>
+            <p style="text-align: center; line-height: 1.5;">¿Estás completamente seguro de que deseas eliminar este grupo?<br><strong style="color: #dc3545;">Se borrarán todas las tareas y miembros asociados de raíz. Esta acción no se puede deshacer.</strong></p>
             <div class="modal-actions">
                 <button id="cancel-delete-group-btn" class="btn-secondary">Cancelar</button>
                 <button id="confirm-delete-group-btn" class="btn-danger" style="width:auto; flex-grow:1; background-color: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">Sí, eliminar de raíz</button>
@@ -409,10 +408,21 @@
         </div>
     </div>
 
+    <div id="leave-group-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">🚪 Salir del grupo</h3>
+            <p style="text-align: center; line-height: 1.5;">¿Estás seguro de que deseas salir de este grupo?<br><span style="font-size: 13px;">Dejarás de pertenecer al grupo y no podrás ver ni gestionar sus tareas hasta que te vuelvan a añadir.</span></p>
+            <div class="modal-actions">
+                <button type="button" id="cancel-leave-group-btn" class="btn-secondary">Cancelar</button>
+                <button type="button" id="confirm-leave-group-btn" class="btn-danger" style="width:auto; flex-grow:1;">Sí, salir del grupo</button>
+            </div>
+        </div>
+    </div>
+
     <div id="kick-member-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">👤 Expulsar Miembro</h3>
-            <p style="text-align: center; color: #333; line-height: 1.5;">¿Estás seguro de que deseas expulsar a este usuario?<br><span style="color: #666; font-size: 13px;">Sus tareas asignadas se mantendrán dentro del grupo.</span></p>
+            <p style="text-align: center; line-height: 1.5;">¿Estás seguro de que deseas expulsar a este usuario?<br><span style="font-size: 13px;">Sus tareas asignadas se mantendrán dentro del grupo.</span></p>
             <div class="modal-actions">
                 <button id="cancel-kick-btn" class="btn-secondary">Cancelar</button>
                 <button id="confirm-kick-btn" class="btn-danger" style="width:auto; flex-grow:1; background-color: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">Sí, expulsar</button>

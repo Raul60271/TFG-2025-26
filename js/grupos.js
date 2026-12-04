@@ -312,6 +312,12 @@ const deleteGroupModal = document.getElementById('delete-group-modal');
 const confirmDeleteGroupBtn = document.getElementById('confirm-delete-group-btn');
 const cancelDeleteGroupBtn = document.getElementById('cancel-delete-group-btn');
 
+// Modal para salir del grupo (oculto para el creador del grupo)
+const openLeaveGroupBtn = document.getElementById('open-leave-group-btn');
+const leaveGroupModal = document.getElementById('leave-group-modal');
+const cancelLeaveGroupBtn = document.getElementById('cancel-leave-group-btn');
+const confirmLeaveGroupBtn = document.getElementById('confirm-leave-group-btn');
+
 // Referencias de Etiquetas de Grupo (Desplegables y Modales)
 const groupTaskTagTrigger = document.getElementById('group-task-tag-trigger');
 const groupTaskTagDropdown = document.getElementById('group-task-tag-dropdown');
@@ -388,6 +394,27 @@ function setGroupCalendarVisible(visible) {
     if (calendarWrapperCard) {
         calendarWrapperCard.classList.toggle('hidden', !visible);
     }
+}
+
+function syncLeaveGroupButtonVisibility(group = currentGroup) {
+    if (!openLeaveGroupBtn) return;
+    const canLeave = Boolean(group && currentUserId && !isGroupCreator(group, currentUserId));
+    openLeaveGroupBtn.classList.toggle('hidden', !canLeave);
+    if (!canLeave && leaveGroupModal) {
+        leaveGroupModal.classList.add('hidden');
+    }
+}
+
+function clearSelectedGroupView() {
+    currentGroup = null;
+    currentGroupMembers = [];
+    allGroupTasks = [];
+    groupTags = [];
+    if (groupTasksList) groupTasksList.innerHTML = '';
+    if (groupDetailPanel) groupDetailPanel.classList.add('hidden');
+    if (noGroupSelectedPanel) noGroupSelectedPanel.classList.remove('hidden');
+    syncLeaveGroupButtonVisibility(null);
+    setGroupCalendarVisible(false);
 }
 
 // --- HELPERS DE ROLES Y PERMISOS ---
@@ -1217,6 +1244,8 @@ async function selectGroup(group) {
         adminGroupActions.style.display = 'none';
     }
 
+    syncLeaveGroupButtonVisibility(group);
+
     if (groupSearchTaskInput) groupSearchTaskInput.value = '';
     if (groupFilterFileSelect) groupFilterFileSelect.value = 'all';
 
@@ -1901,7 +1930,7 @@ async function saveEditedGroupTaskFiles(task, finalItems) {
     }
 }
 
-// --- RESTO DE MODALES (CREACIÓN, EDICIÓN, ROLES Y EXPULSIÓN DE MIEMBROS / ELIMINACIÓN DE GRUPOS) ---
+// --- RESTO DE MODALES (CREACIÓN, EDICIÓN, ROLES Y EXPULSIÓN DE MIEMBROS / SALIDA Y ELIMINACIÓN DE GRUPOS) ---
 createGroupForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     saveGroupBtn.disabled = true;
@@ -2125,64 +2154,117 @@ confirmDeleteBtn.addEventListener('click', async () => {
     }
 });
 
-openDeleteGroupBtn.addEventListener('click', () => {
-    deleteGroupModal.classList.remove('hidden');
-});
+if (openDeleteGroupBtn) {
+    openDeleteGroupBtn.addEventListener('click', () => {
+        deleteGroupModal.classList.remove('hidden');
+    });
+}
 
-cancelDeleteGroupBtn.addEventListener('click', () => {
-    deleteGroupModal.classList.add('hidden');
-});
-
-confirmDeleteGroupBtn.addEventListener('click', async () => {
-    if (!currentGroup) return;
-
-    confirmDeleteGroupBtn.disabled = true;
-    confirmDeleteGroupBtn.textContent = 'Eliminando...';
-
-    try {
-        const groupIdToDelete = currentGroup.id;
-
-        const allFilesInGroup = allGroupTasks.flatMap(t => (Array.isArray(t.files) ? t.files : []));
-        if (allFilesInGroup.length > 0) {
-            await deleteGroupFilesFromStorage(allFilesInGroup);
-        }
-
-        const taskIds = allGroupTasks.map(t => t.id);
-        if (taskIds.length > 0) {
-            await supabase.from('group_task_files').delete().in('task_id', taskIds);
-        }
-
-        await deleteNotificationsForGroup(groupIdToDelete);
-
-        const { error: taskErr } = await supabase.from('group_tasks').delete().eq('group_id', groupIdToDelete);
-        if (taskErr) throw taskErr;
-
-        const { error: tagsErr } = await supabase.from('tags').delete().eq('group_id', groupIdToDelete);
-        if (tagsErr) throw tagsErr;
-
-        const { error: membersErr } = await supabase.from('group_members').delete().eq('group_id', groupIdToDelete);
-        if (membersErr) throw membersErr;
-
-        const { error: groupErr } = await supabase.from('groups').delete().eq('id', groupIdToDelete);
-        if (groupErr) throw groupErr;
-
-        showToast('Grupo y todos sus datos eliminados por completo', 'success');
+if (cancelDeleteGroupBtn) {
+    cancelDeleteGroupBtn.addEventListener('click', () => {
         deleteGroupModal.classList.add('hidden');
+    });
+}
 
-        currentGroup = null;
-        groupDetailPanel.classList.add('hidden');
-        noGroupSelectedPanel.classList.remove('hidden');
+if (confirmDeleteGroupBtn) {
+    confirmDeleteGroupBtn.addEventListener('click', async () => {
+        if (!currentGroup) return;
 
-        setGroupCalendarVisible(false);
+        confirmDeleteGroupBtn.disabled = true;
+        confirmDeleteGroupBtn.textContent = 'Eliminando...';
 
-        await loadGroups();
-    } catch (err) {
-        showToast('Error al eliminar el grupo: ' + err.message, 'error');
-    } finally {
-        confirmDeleteGroupBtn.disabled = false;
-        confirmDeleteGroupBtn.textContent = 'Sí, eliminar de raíz';
-    }
-});
+        try {
+            const groupIdToDelete = currentGroup.id;
+
+            const allFilesInGroup = allGroupTasks.flatMap(t => (Array.isArray(t.files) ? t.files : []));
+            if (allFilesInGroup.length > 0) {
+                await deleteGroupFilesFromStorage(allFilesInGroup);
+            }
+
+            const taskIds = allGroupTasks.map(t => t.id);
+            if (taskIds.length > 0) {
+                await supabase.from('group_task_files').delete().in('task_id', taskIds);
+            }
+
+            await deleteNotificationsForGroup(groupIdToDelete);
+
+            const { error: taskErr } = await supabase.from('group_tasks').delete().eq('group_id', groupIdToDelete);
+            if (taskErr) throw taskErr;
+
+            const { error: tagsErr } = await supabase.from('tags').delete().eq('group_id', groupIdToDelete);
+            if (tagsErr) throw tagsErr;
+
+            const { error: membersErr } = await supabase.from('group_members').delete().eq('group_id', groupIdToDelete);
+            if (membersErr) throw membersErr;
+
+            const { error: groupErr } = await supabase.from('groups').delete().eq('id', groupIdToDelete);
+            if (groupErr) throw groupErr;
+
+            showToast('Grupo y todos sus datos eliminados por completo', 'success');
+            deleteGroupModal.classList.add('hidden');
+
+            clearSelectedGroupView();
+            await loadGroups();
+        } catch (err) {
+            showToast('Error al eliminar el grupo: ' + err.message, 'error');
+        } finally {
+            confirmDeleteGroupBtn.disabled = false;
+            confirmDeleteGroupBtn.textContent = 'Sí, eliminar de raíz';
+        }
+    });
+}
+
+// --- SALIR DEL GRUPO (NO DISPONIBLE PARA EL CREADOR) ---
+if (openLeaveGroupBtn && leaveGroupModal) {
+    openLeaveGroupBtn.addEventListener('click', () => {
+        if (!currentGroup || isGroupCreator(currentGroup, currentUserId)) return;
+        leaveGroupModal.classList.remove('hidden');
+    });
+}
+
+if (cancelLeaveGroupBtn && leaveGroupModal) {
+    cancelLeaveGroupBtn.addEventListener('click', () => {
+        leaveGroupModal.classList.add('hidden');
+    });
+}
+
+if (confirmLeaveGroupBtn && leaveGroupModal) {
+    confirmLeaveGroupBtn.addEventListener('click', async () => {
+        if (!currentGroup || !currentUserId) return;
+
+        if (isGroupCreator(currentGroup, currentUserId)) {
+            showToast('El creador del grupo no puede salir del grupo', 'error');
+            leaveGroupModal.classList.add('hidden');
+            return;
+        }
+
+        confirmLeaveGroupBtn.disabled = true;
+        confirmLeaveGroupBtn.textContent = 'Saliendo...';
+
+        try {
+            const groupIdToLeave = currentGroup.id;
+
+            const { error: leaveErr } = await supabase
+                .from('group_members')
+                .delete()
+                .eq('group_id', groupIdToLeave)
+                .eq('user_id', currentUserId);
+            if (leaveErr) throw leaveErr;
+
+            await deleteNotificationsForUserInGroup(currentUserId, groupIdToLeave);
+            showToast('Has salido del grupo correctamente', 'success');
+
+            leaveGroupModal.classList.add('hidden');
+            clearSelectedGroupView();
+            await loadGroups();
+        } catch (err) {
+            showToast('Error al salir del grupo: ' + err.message, 'error');
+        } finally {
+            confirmLeaveGroupBtn.disabled = false;
+            confirmLeaveGroupBtn.textContent = 'Sí, salir del grupo';
+        }
+    });
+}
 
 cancelKickBtn.addEventListener('click', () => {
     kickMemberModal.classList.add('hidden');

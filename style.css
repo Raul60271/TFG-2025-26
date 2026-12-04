@@ -991,7 +991,7 @@ body {
 /* --- MODO OSCURO (SOLO PESTAÑAS PERSONAL, GRUPOS, PERFIL Y CONFIGURACIÓN) --- */
 body.dashboard-body.dark-mode {
     background-color: #12151c;
-    color: #e6edf3;
+    color: #f8fafc;
 }
 
 body.dashboard-body.dark-mode .navbar,
@@ -1003,8 +1003,16 @@ body.dashboard-body.dark-mode .notes-card,
 body.dashboard-body.dark-mode .modal-card,
 body.dashboard-body.dark-mode .auth-card {
     background-color: #1c212b;
-    color: #e6edf3;
+    color: #f8fafc;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+body.dashboard-body.dark-mode .task-form-card h3,
+body.dashboard-body.dark-mode .task-form-card h4,
+body.dashboard-body.dark-mode .task-list-section > div > h3,
+body.dashboard-body.dark-mode #calendar-month-name,
+body.dashboard-body.dark-mode #calendar-year-input {
+    color: #f8fafc !important;
 }
 
 body.dashboard-body.dark-mode .nav-links a {
@@ -1017,7 +1025,7 @@ body.dashboard-body.dark-mode .nav-links a.active {
 }
 
 body.dashboard-body.dark-mode .dropdown-content a {
-    color: #e6edf3;
+    color: #f8fafc;
 }
 
 body.dashboard-body.dark-mode .dropdown-content a:hover {
@@ -1030,14 +1038,122 @@ body.dashboard-body.dark-mode select,
 body.dashboard-body.dark-mode .recurrence-select-input,
 body.dashboard-body.dark-mode .notes-textarea {
     background-color: #252c37;
-    color: #e6edf3;
+    color: #f8fafc;
     border-color: #3a4454;
+    color-scheme: dark;
+}
+
+body.dashboard-body.dark-mode input::placeholder,
+body.dashboard-body.dark-mode textarea::placeholder {
+    color: #cbd5e1;
+    opacity: 1;
+}
+
+body.dashboard-body.dark-mode select option {
+    background-color: #252c37;
+    color: #f8fafc;
+}
+
+/* Desplegable de archivos integrado al estilo de etiquetas en tema oscuro */
+body.dashboard-body.dark-mode #filter-file,
+body.dashboard-body.dark-mode #group-filter-file {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: #2b3340 !important;
+    color: #f8fafc !important;
+    border: 1px solid #3c4657 !important;
+    border-radius: 4px;
+    padding: 0 30px 0 12px !important;
+    height: 35px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f8fafc' d='M6 8.5L1.5 4h9z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 10px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+body.dashboard-body.dark-mode #filter-file:hover,
+body.dashboard-body.dark-mode #group-filter-file:hover,
+body.dashboard-body.dark-mode #filter-file:focus,
+body.dashboard-body.dark-mode #group-filter-file:focus {
+    background-color: #364050 !important;
+    border-color: #4f5d73 !important;
+}
+
+/* Campos de fecha (crear y filtrar) limpios y alineados en tema oscuro */
+body.dashboard-body.dark-mode label.btn-secondary:has(input[type="date"]) {
+    background-color: #2b3340 !important;
+    color: #f8fafc !important;
+    border: 1px solid #3c4657 !important;
+    padding: 0 10px !important;
+    height: 35px !important;
+    gap: 6px !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+body.dashboard-body.dark-mode label.btn-secondary:has(input[type="date"]):hover,
+body.dashboard-body.dark-mode label.btn-secondary:has(input[type="date"]):focus-within {
+    background-color: #364050 !important;
+    border-color: #4f5d73 !important;
+}
+
+body.dashboard-body.dark-mode #task-date,
+body.dashboard-body.dark-mode #group-task-date,
+body.dashboard-body.dark-mode #filter-date,
+body.dashboard-body.dark-mode #group-filter-date {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #f8fafc !important;
+    color-scheme: dark;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: 100%;
+    width: 118px;
+    cursor: pointer;
+    outline: none;
+}
+
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit,
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit-text,
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit-day-field,
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit-month-field,
+body.dashboard-body.dark-mode input[type="date"]::-webkit-datetime-edit-year-field {
+    color: #f8fafc;
+    background: transparent;
+}
+
+body.dashboard-body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.85;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 4px;
+}
+
+body.dashboard-body.dark-mode #search-task,
+body.dashboard-body.dark-mode #group-search-task {
+    background-color: #2b3340 !important;
+    color: #f8fafc !important;
+    border: 1px solid #3c4657 !important;
+}
+
+body.dashboard-body.dark-mode #search-task::placeholder,
+body.dashboard-body.dark-mode #group-search-task::placeholder {
+    color: #cbd5e1 !important;
 }
 
 body.dashboard-body.dark-mode .btn-secondary,
 body.dashboard-body.dark-mode .calendar-nav-btn {
     background-color: #2b3340;
-    color: #e6edf3;
+    color: #f8fafc;
 }
 
 body.dashboard-body.dark-mode .btn-secondary:hover,
@@ -1047,15 +1163,16 @@ body.dashboard-body.dark-mode .calendar-nav-btn:hover {
 
 body.dashboard-body.dark-mode .calendar-day {
     background-color: #252c37;
-    color: #e6edf3;
+    color: #f1f5f9;
 }
 
 body.dashboard-body.dark-mode .calendar-day.empty {
     background-color: transparent;
 }
 
-body.dashboard-body.dark-mode .calendar-day:hover {
-    background-color: #323b4a;
+body.dashboard-body.dark-mode .calendar-day:not(.empty):hover {
+    background-color: #3a4659;
+    color: #ffffff;
 }
 
 body.dashboard-body.dark-mode .notification-item,
@@ -1063,16 +1180,36 @@ body.dashboard-body.dark-mode .weekly-days-panel,
 body.dashboard-body.dark-mode .tag-dropdown-content {
     background-color: #222834;
     border-color: #343d4c;
-    color: #e6edf3;
+    color: #f8fafc;
+}
+
+body.dashboard-body.dark-mode .notification-title {
+    color: #f8fafc;
+}
+
+body.dashboard-body.dark-mode .notification-message,
+body.dashboard-body.dark-mode .notifications-list .empty-state {
+    color: #cbd5e1 !important;
 }
 
 body.dashboard-body.dark-mode .tag-option-item {
-    color: #e6edf3;
+    color: #f1f5f9;
 }
 
 body.dashboard-body.dark-mode .tag-option-item:hover,
 body.dashboard-body.dark-mode .tag-option-row:hover {
     background-color: #2d3545;
+}
+
+body.dashboard-body.dark-mode .tag-option-item.selected,
+body.dashboard-body.dark-mode .tag-option-row.selected {
+    background-color: #2c3e5a !important;
+    color: #f8fafc !important;
+}
+
+body.dashboard-body.dark-mode .tag-option-row.selected .tag-option-item {
+    color: #f8fafc !important;
+    font-weight: 600;
 }
 
 body.dashboard-body.dark-mode .notifications-header,
@@ -1083,14 +1220,12 @@ body.dashboard-body.dark-mode .notes-header {
 body.dashboard-body.dark-mode .notifications-header h3,
 body.dashboard-body.dark-mode .notes-header h3,
 body.dashboard-body.dark-mode .calendar-header h4,
-body.dashboard-body.dark-mode #calendar-month-name,
-body.dashboard-body.dark-mode #calendar-year-input,
 body.dashboard-body.dark-mode .modal-card h3 {
-    color: #f0f6fc;
+    color: #f8fafc;
 }
 
 body.dashboard-body.dark-mode .task-content p,
 body.dashboard-body.dark-mode .empty-state,
 body.dashboard-body.dark-mode .notes-status {
-    color: #9ba7b4;
+    color: #cbd5e1;
 }
