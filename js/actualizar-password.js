@@ -1,25 +1,34 @@
 import { supabase } from './supabase.js';
 
+// --- REFERENCIAS AL DOM ---
 const updatePasswordForm = document.getElementById('update-password-form');
 const newPasswordInput = document.getElementById('new-password');
 const confirmNewPasswordInput = document.getElementById('confirm-new-password');
 const updateBtn = document.getElementById('update-btn');
 const toastNotification = document.getElementById('toast-notification');
 
-// --- SISTEMA DE NOTIFICACIONES TOAST ---
+// --- UTILIDADES DE INTERFAZ Y VALIDACIÓN ---
 function showToast(message, type) {
     toastNotification.textContent = message;
     toastNotification.className = `toast show ${type}`;
-    setTimeout(() => { 
-        toastNotification.classList.remove('show'); 
-    }, 3500);
+    setTimeout(() => toastNotification.classList.remove('show'), 3500);
 }
 
-// --- VALIDAR SESIÓN DE RECUPERACIÓN AL CARGAR LA PÁGINA ---
+function validateNewPassword(password, confirmPassword) {
+    if (password.length < 6) {
+        return 'La contraseña debe tener al menos 6 caracteres.';
+    }
+    if (password !== confirmPassword) {
+        return 'Las contraseñas no coinciden.';
+    }
+    return null;
+}
+
+// --- VERIFICACIÓN DE SESIÓN DE RECUPERACIÓN AL CARGAR ---
 window.addEventListener('DOMContentLoaded', async () => {
-    // Supabase procesa automáticamente el token de la URL (hash) al cargar
+    // Supabase procesa automáticamente el token de recuperación de la URL
     const { data: { session }, error } = await supabase.auth.getSession();
-    
+
     if (error || !session) {
         showToast('El enlace de recuperación es inválido o ha caducado.', 'error');
         setTimeout(() => {
@@ -28,20 +37,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// --- GESTIÓN DE ACTUALIZACIÓN DE CONTRASEÑA ---
+// --- ACTUALIZACIÓN DE CONTRASEÑA ---
 updatePasswordForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const newPassword = newPasswordInput.value.trim();
     const confirmPassword = confirmNewPasswordInput.value.trim();
 
-    if (newPassword !== confirmPassword) {
-        showToast('Las contraseñas no coinciden.', 'error');
-        return;
-    }
-
-    if (newPassword.length < 6) {
-        showToast('La contraseña debe tener al menos 6 caracteres.', 'error');
+    const validationError = validateNewPassword(newPassword, confirmPassword);
+    if (validationError) {
+        showToast(validationError, 'error');
         return;
     }
 
@@ -49,20 +54,13 @@ updatePasswordForm.addEventListener('submit', async (e) => {
     updateBtn.textContent = 'Actualizando...';
 
     try {
-        // Actualizamos la contraseña del usuario autenticado mediante el token temporal
-        const { error } = await supabase.auth.updateUser({
-            password: newPassword
-        });
-
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
 
         showToast('¡Contraseña actualizada con éxito! Redirigiendo...', 'success');
-        
-        // Redirigimos al usuario al dashboard tras un breve instante
         setTimeout(() => {
             window.location.href = 'dashboard.html';
         }, 2000);
-
     } catch (err) {
         showToast(err.message || 'Error al actualizar la contraseña.', 'error');
         updateBtn.disabled = false;

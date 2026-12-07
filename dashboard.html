@@ -8,13 +8,14 @@
 </head>
 <body class="dashboard-body">
 
+    <!-- Cabecera principal de navegación y perfil -->
     <header class="navbar" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;">
         <div class="logo" style="justify-self: start;">Planify</div>
         <nav class="nav-links" style="justify-self: center; display: flex; align-items: center; gap: 20px;">
             <a href="dashboard.html" class="active">Personal</a>
             <a href="grupos.html">Grupos</a>
         </nav>
-        
+
         <div class="profile-menu" style="justify-self: end;">
             <div class="profile-trigger" id="profile-trigger" style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
                 <div style="width: 35px; height: 35px; position: relative;">
@@ -33,22 +34,20 @@
         </div>
     </header>
 
-    <!-- LAYOUT DE 3 COLUMNAS -->
+    <!-- Layout principal de 3 columnas: calendario/notificaciones, tareas y notas -->
     <main class="dashboard-grid-layout">
-        
-        <!-- COLUMNA 1: Calendario Lateral y Notificaciones -->
+
+        <!-- Columna 1: Mini-calendario y panel de notificaciones -->
         <aside id="sidebar-calendar-area">
             <div class="sidebar-sticky-stack">
                 <div id="calendar-wrapper-card" class="calendar-card">
                     <div class="calendar-header">
-                        <button id="prev-month-btn" class="calendar-nav-btn" title="Mes anterior">‹</button>
-                        
+                        <button type="button" id="prev-month-btn" class="calendar-nav-btn" title="Mes anterior">‹</button>
                         <div style="display: flex; align-items: center; gap: 4px;">
                             <span id="calendar-month-name" style="font-size: 1.1em; font-weight: bold;">Cargando...</span>
                             <input type="number" id="calendar-year-input" min="2000" max="2100" title="Haz clic para escribir o cambiar el año">
                         </div>
-
-                        <button id="next-month-btn" class="calendar-nav-btn" title="Mes siguiente">›</button>
+                        <button type="button" id="next-month-btn" class="calendar-nav-btn" title="Mes siguiente">›</button>
                     </div>
                     <div class="calendar-weekdays">
                         <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
@@ -68,11 +67,11 @@
             </div>
         </aside>
 
-        <!-- COLUMNA 2: Contenido Principal (Formulario y Lista de Tareas) -->
+        <!-- Columna 2: Creación, filtros y listado de tareas personales -->
         <section id="main-content-area">
-            
             <div class="task-list-section" style="margin-top: 0;">
-                
+
+                <!-- Formulario para crear una nueva tarea personal -->
                 <div class="task-form-card" style="margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
                     <h3 style="margin-top: 0; margin-bottom: 15px;">Nueva Tarea Personal</h3>
                     <form id="create-task-form">
@@ -82,8 +81,8 @@
                         <div class="form-group">
                             <textarea id="task-desc" placeholder="Descripción (opcional)" rows="2" style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; resize: vertical;"></textarea>
                         </div>
-                        
-                        <!-- FILA 1 DE OPCIONES: Archivos y Etiqueta -->
+
+                        <!-- Fila 1: Adjuntos y selección de etiqueta -->
                         <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <button type="button" id="open-files-modal-btn" class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; border: none; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px;">
@@ -91,8 +90,7 @@
                                 </button>
                                 <span id="files-count-display" class="file-name" style="font-size: 13px;">Ningún archivo...</span>
                             </div>
-                            
-                            <!-- SELECTOR DE ETIQUETAS EN CREACIÓN -->
+
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <label style="font-size: 13px; font-weight: bold;">🏷️ Etiqueta:</label>
                                 <div class="tag-dropdown-wrapper">
@@ -106,7 +104,7 @@
                             </div>
                         </div>
 
-                        <!-- FILA 2 DE OPCIONES: Repetición periódica junto a la Fecha -->
+                        <!-- Fila 2: Periodicidad y fecha límite -->
                         <div class="form-group" style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
                             <button type="button" id="open-recurrence-modal-btn" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; border: none; cursor: pointer; font-size: 13px;" title="Configurar repetición periódica">
                                 <span>🔁</span>
@@ -115,28 +113,28 @@
                             <input type="hidden" id="task-recurrence-value" value="none">
 
                             <label class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0;">
-                                📅 
+                                📅
                                 <input type="date" id="task-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
                             </label>
                         </div>
-                        
+
                         <button type="submit" class="btn-primary" style="margin-top: 10px;">Añadir Tarea</button>
                     </form>
                 </div>
 
+                <!-- Barra de búsqueda y filtros -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; flex-wrap: wrap;">
                     <h3 style="margin: 0; font-size: 1.3em;">Mis Tareas</h3>
-                    
+
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <input type="text" id="search-task" class="btn-secondary" placeholder="🔍 Buscar tarea..." style="padding: 6px 12px; border: none; font-size: 13px; outline: none; font-family: inherit; height: 35px; box-sizing: border-box; width: 140px;">
-                        
-                        <select id="filter-file" class="btn-secondary" style="padding: 6px 10px; border: none; font-size: 13px; outline: none; cursor: pointer; font-family: inherit; height: 35px; box-sizing: border-box;">
+
+                        <select id="filter-file" class="filter-select-clean" aria-label="Filtrar por archivos">
                             <option value="all">🖇️ Archivos (Todos)</option>
                             <option value="with">Con archivo</option>
                             <option value="without">Sin archivo</option>
                         </select>
 
-                        <!-- FILTRO DESPLEGABLE DE ETIQUETAS -->
                         <div class="tag-dropdown-wrapper">
                             <button type="button" id="filter-tag-trigger" class="btn-secondary" style="display: flex; align-items: center; gap: 8px; height: 35px; box-sizing: border-box; cursor: pointer;">
                                 <span id="filter-tag-preview-text">🏷️ Etiquetas (Todas)</span> ▾
@@ -146,25 +144,25 @@
                         </div>
 
                         <label class="btn-secondary" style="cursor: pointer; padding: 6px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0; border-radius: 4px;" title="Filtrar por fecha concreta">
-                            📅 
+                            📅
                             <input type="date" id="filter-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
                         </label>
 
-                        <button id="clear-filters-btn" class="btn-secondary" style="padding: 6px 14px; font-size: 13px; border: none; cursor: pointer; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px;" title="Limpiar filtros">
+                        <button type="button" id="clear-filters-btn" class="btn-secondary" style="padding: 6px 14px; font-size: 13px; border: none; cursor: pointer; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px;" title="Limpiar filtros">
                             ❌
                         </button>
                     </div>
                 </div>
-                
+
+                <!-- Contenedor dinámico de tareas -->
                 <div id="task-list" class="task-list">
                     <p class="empty-state">Cargando tus tareas...</p>
                 </div>
 
             </div>
-
         </section>
 
-        <!-- COLUMNA 3: Zona de Notas -->
+        <!-- Columna 3: Bloc de notas personal -->
         <aside id="right-margin-area">
             <section id="notes-wrapper-card" class="notes-card">
                 <div class="notes-header">
@@ -186,11 +184,10 @@
 
     </main>
 
-    <!-- MODAL PARA GESTIONAR MÚLTIPLES ARCHIVOS DE LA TAREA -->
+    <!-- Modal: Gestión de archivos adjuntos -->
     <div id="task-files-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;">🖇️ Archivos adjuntos</h3>
-            
             <input type="file" id="task-file-input" multiple class="hidden-file-input" style="display: none;">
 
             <div style="margin-top: 15px; text-align: left;">
@@ -213,7 +210,7 @@
         </div>
     </div>
 
-    <!-- MODAL PARA CONFIGURAR TAREA PERIÓDICA -->
+    <!-- Modal: Repetición periódica -->
     <div id="recurrence-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;">🔁 Repetición de Tarea</h3>
@@ -248,7 +245,7 @@
         </div>
     </div>
 
-    <!-- MODAL PARA CREAR NUEVA ETIQUETA -->
+    <!-- Modal: Crear nueva etiqueta -->
     <div id="create-tag-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;">🏷️ Nueva Etiqueta</h3>
@@ -270,30 +267,30 @@
         </div>
     </div>
 
-    <!-- MODAL DE CONFIRMACIÓN DE ELIMINAR TAREA -->
+    <!-- Modal: Confirmar eliminación de tarea -->
     <div id="delete-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3>Eliminar Tarea</h3>
             <p>¿Estás seguro de que deseas borrar esta tarea? Esta acción no se puede deshacer.</p>
             <div class="modal-actions">
-                <button id="cancel-delete-btn" class="btn-secondary">Cancelar</button>
-                <button id="confirm-delete-btn" class="btn-danger">Sí, eliminar</button>
+                <button type="button" id="cancel-delete-btn" class="btn-secondary">Cancelar</button>
+                <button type="button" id="confirm-delete-btn" class="btn-danger">Sí, eliminar</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE CONFIRMACIÓN DE ELIMINAR ETIQUETA -->
+    <!-- Modal: Confirmar eliminación de etiqueta -->
     <div id="delete-tag-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3>Eliminar Etiqueta</h3>
             <p>¿Estás seguro de que deseas eliminar esta etiqueta? Las tareas que la usen pasarán a estar sin etiqueta.</p>
             <div class="modal-actions">
-                <button id="cancel-delete-tag-btn" class="btn-secondary">Cancelar</button>
-                <button id="confirm-delete-tag-btn" class="btn-danger">Sí, eliminar</button>
+                <button type="button" id="cancel-delete-tag-btn" class="btn-secondary">Cancelar</button>
+                <button type="button" id="confirm-delete-tag-btn" class="btn-danger">Sí, eliminar</button>
             </div>
         </div>
     </div>
-    
+
     <div id="toast-notification" class="toast"></div>
 
     <script type="module" src="js/dashboard.js"></script>

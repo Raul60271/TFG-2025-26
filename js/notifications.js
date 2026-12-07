@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 
 const DISMISSED_EXPIRING_KEY = 'dismissed_expiring_notifications_v1';
 
+// --- UTILIDADES DE FECHA LOCAL ---
 function formatLocalDate(dateObj) {
     const y = dateObj.getFullYear();
     const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -9,41 +10,33 @@ function formatLocalDate(dateObj) {
     return `${y}-${m}-${d}`;
 }
 
-function getTodayLocalDateStr() {
-    return formatLocalDate(new Date());
-}
-
-function getTomorrowLocalDateStr() {
+function getOffsetLocalDateStr(offsetDays) {
     const d = new Date();
-    d.setDate(d.getDate() + 1);
+    d.setDate(d.getDate() + offsetDays);
     return formatLocalDate(d);
 }
 
+// --- GESTIÓN LOCAL DE AVISOS DE VENCIMIENTO DESCARTADOS ---
 function getDismissedExpiringSet() {
     try {
-        const raw = localStorage.getItem(DISMISSED_EXPIRING_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
+        const arr = JSON.parse(localStorage.getItem(DISMISSED_EXPIRING_KEY) || '[]');
         return new Set(Array.isArray(arr) ? arr : []);
     } catch {
         return new Set();
     }
 }
 
-function saveDismissedExpiringSet(setObj) {
+function dismissExpiringKey(key) {
     try {
+        const setObj = getDismissedExpiringSet();
+        setObj.add(key);
         localStorage.setItem(DISMISSED_EXPIRING_KEY, JSON.stringify([...setObj]));
     } catch {
-        // Ignorar errores de cuota
+        // Ignorar errores de almacenamiento local
     }
 }
 
-function dismissExpiringKey(key) {
-    const setObj = getDismissedExpiringSet();
-    setObj.add(key);
-    saveDismissedExpiringSet(setObj);
-}
-
-// --- CREAR / LIMPIAR NOTIFICACIONES PERSISTENTES ---
+// --- OPERACIONES DE NOTIFICACIONES PERSISTENTES EN SUPABASE ---
 export async function notifyGroupAdded(targetUserId, groupId, groupName) {
     if (!targetUserId || !groupId) return;
     await supabase.from('notifications').insert([{
@@ -69,129 +62,92 @@ export async function notifyGroupTaskAssigned(targetUserId, groupId, taskId, gro
 
 export async function deleteNotificationsForUserInGroup(userId, groupId) {
     if (!userId || !groupId) return;
-    await supabase
-        .from('notifications')
-        .delete()
-        .eq('user_id', userId)
-        .eq('group_id', groupId);
+    await supabase.from('notifications').delete().eq('user_id', userId).eq('group_id', groupId);
 }
 
 export async function deleteNotificationsForGroup(groupId) {
     if (!groupId) return;
-    await supabase
-        .from('notifications')
-        .delete()
-        .eq('group_id', groupId);
+    await supabase.from('notifications').delete().eq('group_id', groupId);
 }
 
-// --- CARGAR Y RENDERIZAR NOTIFICACIONES EN EL PANEL LATERAL ---
+// --- CONSTRUCCIÓN DE AVISOS POR PRÓXIMO VENCIMIENTO (HOY / MAÑANA) ---
+function buildExpiringItems(tasks, targetDateStr, prefix, meta, dismissedSet) {
+    return (tasks || [])
+        .filter(t => t.due_date === targetDateStr)
+        .map(t => {
+            const key = `${prefix}_${t.id}_${t.due_date}`;
+            if (dismissedSet.has(key)) return null;
+            const scope = t.groups?.name || 'Personal';
+            return {
+                kind: 'expiring',
+                dismissKey: key,
+                icon: meta.icon,
+                accentColor: meta.accentColor,
+                title: `${meta.label} (${scope})`,
+                message: `La tarea "${t.title}" vence ${meta.whenText} (${t.due_date}).`
+            };
+        })
+        .filter(Boolean);
+}
+
+// --- CARGA Y RENDERIZADO DEL PANEL LATERAL DE NOTIFICACIONES ---
 export async function refreshNotificationsPanel(userId) {
     const listEl = document.getElementById('notifications-list');
     const badgeEl = document.getElementById('notifications-count-badge');
     if (!listEl || !userId) return;
 
-    const todayStr = getTodayLocalDateStr();
-    const tomorrowStr = getTomorrowLocalDateStr();
+    const todayStr = getOffsetLocalDateStr(0);
+    const tomorrowStr = getOffsetLocalDateStr(1);
     const targetDates = [todayStr, tomorrowStr];
     const dismissedExpiring = getDismissedExpiringSet();
 
-    // 1. Notificaciones persistentes en BD (añadido a grupo / tarea de grupo asignada)
-    const { data: dbNotifications } = await supabase
-        .from('notifications')
-        .select('id, group_id, task_id, type, title, message, created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
+    // Consultar notificaciones guardadas y tareas pendientes que vencen hoy o mañana
+    const [
+        { data: dbNotifications },
+        { data: personalTasks },
+        { data: groupTasks }
+    ] = await Promise.all([
+        supabase
+            .from('notifications')
+            .select('id, group_id, task_id, type, title, message, created_at')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false }),
+        supabase
+            .from('personal_tasks')
+            .select('id, title, due_date, is_completed')
+            .eq('user_id', userId)
+            .eq('is_completed', false)
+            .in('due_date', targetDates),
+        supabase
+            .from('group_tasks')
+            .select('id, title, due_date, is_completed, group_id, groups(name)')
+            .eq('assigned_to', userId)
+            .eq('is_completed', false)
+            .in('due_date', targetDates)
+    ]);
 
-    // 2. Tareas personales que vencen HOY o MAÑANA (si ya vencieron ayer o antes, no salen)
-    const { data: personalTasks } = await supabase
-        .from('personal_tasks')
-        .select('id, title, due_date, is_completed')
-        .eq('user_id', userId)
-        .eq('is_completed', false)
-        .in('due_date', targetDates);
+    const todayMeta = { icon: '⚠️', accentColor: '#dc3545', label: 'Expira hoy', whenText: 'hoy' };
+    const tomorrowMeta = { icon: '⏳', accentColor: '#fd7e14', label: 'Expira mañana', whenText: 'mañana' };
 
-    // 3. Tareas de grupo asignadas a mí que vencen HOY o MAÑANA
-    const { data: groupTasks } = await supabase
-        .from('group_tasks')
-        .select('id, title, due_date, is_completed, group_id, groups(name)')
-        .eq('assigned_to', userId)
-        .eq('is_completed', false)
-        .in('due_date', targetDates);
+    const items = [
+        ...buildExpiringItems(personalTasks, todayStr, 'personal', todayMeta, dismissedExpiring),
+        ...buildExpiringItems(groupTasks, todayStr, 'group', todayMeta, dismissedExpiring),
+        ...buildExpiringItems(personalTasks, tomorrowStr, 'personal', tomorrowMeta, dismissedExpiring),
+        ...buildExpiringItems(groupTasks, tomorrowStr, 'group', tomorrowMeta, dismissedExpiring),
+        ...(dbNotifications || []).map(n => {
+            const isGroupAdded = n.type === 'group_added';
+            return {
+                kind: 'db',
+                id: n.id,
+                icon: isGroupAdded ? '👥' : '📌',
+                accentColor: isGroupAdded ? '#28a745' : '#007bff',
+                title: n.title,
+                message: n.message
+            };
+        })
+    ];
 
-    const items = [];
-
-    // Primero las que expiran HOY (mayor urgencia)
-    (personalTasks || []).filter(t => t.due_date === todayStr).forEach(t => {
-        const key = `personal_${t.id}_${t.due_date}`;
-        if (dismissedExpiring.has(key)) return;
-        items.push({
-            kind: 'expiring',
-            dismissKey: key,
-            icon: '⚠️',
-            accentColor: '#dc3545',
-            title: 'Expira hoy (Personal)',
-            message: `La tarea "${t.title}" vence hoy (${t.due_date}).`
-        });
-    });
-
-    (groupTasks || []).filter(gt => gt.due_date === todayStr).forEach(gt => {
-        const key = `group_${gt.id}_${gt.due_date}`;
-        if (dismissedExpiring.has(key)) return;
-        const gName = gt.groups && gt.groups.name ? gt.groups.name : 'Grupo';
-        items.push({
-            kind: 'expiring',
-            dismissKey: key,
-            icon: '⚠️',
-            accentColor: '#dc3545',
-            title: `Expira hoy (${gName})`,
-            message: `La tarea "${gt.title}" vence hoy (${gt.due_date}).`
-        });
-    });
-
-    // Luego las que expiran MAÑANA
-    (personalTasks || []).filter(t => t.due_date === tomorrowStr).forEach(t => {
-        const key = `personal_${t.id}_${t.due_date}`;
-        if (dismissedExpiring.has(key)) return;
-        items.push({
-            kind: 'expiring',
-            dismissKey: key,
-            icon: '⏳',
-            accentColor: '#fd7e14',
-            title: 'Expira mañana (Personal)',
-            message: `La tarea "${t.title}" vence mañana (${t.due_date}).`
-        });
-    });
-
-    (groupTasks || []).filter(gt => gt.due_date === tomorrowStr).forEach(gt => {
-        const key = `group_${gt.id}_${gt.due_date}`;
-        if (dismissedExpiring.has(key)) return;
-        const gName = gt.groups && gt.groups.name ? gt.groups.name : 'Grupo';
-        items.push({
-            kind: 'expiring',
-            dismissKey: key,
-            icon: '⏳',
-            accentColor: '#fd7e14',
-            title: `Expira mañana (${gName})`,
-            message: `La tarea "${gt.title}" vence mañana (${gt.due_date}).`
-        });
-    });
-
-    // Finalmente las notificaciones persistentes
-    (dbNotifications || []).forEach(n => {
-        const isGroupAdded = n.type === 'group_added';
-        items.push({
-            kind: 'db',
-            id: n.id,
-            icon: isGroupAdded ? '👥' : '📌',
-            accentColor: isGroupAdded ? '#28a745' : '#007bff',
-            title: n.title,
-            message: n.message
-        });
-    });
-
-    if (badgeEl) {
-        badgeEl.textContent = String(items.length);
-    }
+    if (badgeEl) badgeEl.textContent = String(items.length);
 
     listEl.innerHTML = '';
     if (items.length === 0) {

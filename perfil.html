@@ -8,6 +8,7 @@
 </head>
 <body class="dashboard-body">
 
+    <!-- Cabecera principal con navegación y menú de perfil -->
     <header class="navbar" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;">
         <div class="logo" style="justify-self: start;">Planify</div>
         <nav class="nav-links" style="justify-self: center; display: flex; align-items: center; gap: 20px;">
@@ -33,11 +34,11 @@
         </div>
     </header>
 
+    <!-- Tarjeta principal de información, estadísticas y acciones del perfil -->
     <div class="dashboard-container">
         <section class="auth-card" style="max-width: 500px; margin: 0 auto; text-align: center;">
 
             <div style="margin-bottom: 25px;">
-
                 <div style="width: 120px; height: 120px; margin: 0 auto 15px auto; position: relative;">
                     <div id="avatar-placeholder" style="width: 100%; height: 100%; background-color: #007bff; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 55px; font-weight: bold; border: 4px solid #007bff; box-sizing: border-box; text-transform: uppercase;">
                         ?
@@ -49,6 +50,7 @@
                 <p id="display-email" style="color: #666; margin: 0;">cargando@email.com</p>
             </div>
 
+            <!-- Resumen de tareas personales -->
             <div style="display: flex; justify-content: space-around; background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px solid #ddd;">
                 <div>
                     <h3 id="stat-total-tasks" style="margin: 0; color: #007bff; font-size: 28px;">0</h3>
@@ -60,6 +62,7 @@
                 </div>
             </div>
 
+            <!-- Acciones de edición de perfil, contraseña y borrado de cuenta -->
             <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                 <button type="button" id="open-edit-modal-btn" class="btn-primary" style="flex: 1;">✏️ Editar perfil</button>
                 <button type="button" id="open-password-modal-btn" class="btn-secondary" style="flex: 1; border: 1px solid #ced4da;">🔑 Actualizar contraseña</button>
@@ -69,7 +72,7 @@
         </section>
     </div>
 
-    <!-- MODAL 1: EDITAR PERFIL (NOMBRE Y FOTO DE PERFIL) -->
+    <!-- Modal 1: Editar perfil (nombre de usuario y foto de perfil) -->
     <div id="edit-profile-modal" class="modal-overlay hidden">
         <div class="modal-card" style="text-align: left;">
             <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 15px; text-align: center;">Editar perfil</h3>
@@ -100,7 +103,7 @@
         </div>
     </div>
 
-    <!-- MODAL 2: ACTUALIZAR CONTRASEÑA -->
+    <!-- Modal 2: Actualizar contraseña -->
     <div id="update-password-modal" class="modal-overlay hidden">
         <div class="modal-card" style="text-align: left;">
             <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 15px; text-align: center;">Actualizar contraseña</h3>
@@ -125,6 +128,7 @@
         </div>
     </div>
 
+    <!-- Modal 3: Confirmación de borrado definitivo de cuenta -->
     <div id="delete-account-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <h3 style="color: #dc3545; margin-top: 0;">¿Estás completamente seguro?</h3>

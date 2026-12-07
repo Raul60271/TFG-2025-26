@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 
 const DARK_MODE_STORAGE_KEY = 'app_dark_mode';
 
+// --- REFERENCIAS AL DOM ---
 const userNameSpan = document.getElementById('user-name');
 const logoutBtn = document.getElementById('logout-btn');
 const profileTrigger = document.getElementById('profile-trigger');
@@ -11,6 +12,7 @@ const darkModeSwitch = document.getElementById('dark-mode-switch');
 
 let currentUserId = null;
 
+// --- UTILIDADES DE TEMA OSCURO Y NOTIFICACIONES ---
 function getSavedDarkMode() {
     return localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
 }
@@ -23,9 +25,7 @@ function showToast(message, type = 'success') {
     if (!toastNotification) return;
     toastNotification.textContent = message;
     toastNotification.className = `toast show ${type}`;
-    setTimeout(() => {
-        toastNotification.classList.remove('show');
-    }, 3000);
+    setTimeout(() => toastNotification.classList.remove('show'), 3000);
 }
 
 async function syncDarkModeToDb(isDark) {
@@ -34,6 +34,23 @@ async function syncDarkModeToDb(isDark) {
         .from('users')
         .update({ dark_mode: Boolean(isDark) })
         .eq('id', currentUserId);
+}
+
+// --- AUTENTICACIÓN Y CARGA DE PERFIL ---
+function renderHeaderAvatar(username, avatarUrl) {
+    if (userNameSpan) userNameSpan.textContent = username;
+
+    const avatarPlaceholder = document.getElementById('avatar-placeholder');
+    const userAvatar = document.getElementById('user-avatar');
+    if (!avatarPlaceholder) return;
+
+    if (avatarUrl && userAvatar) {
+        userAvatar.src = avatarUrl;
+        userAvatar.classList.remove('hidden');
+        avatarPlaceholder.classList.add('hidden');
+    } else {
+        avatarPlaceholder.textContent = username.charAt(0);
+    }
 }
 
 async function checkAuthAndLoadProfile() {
@@ -57,19 +74,9 @@ async function checkAuthAndLoadProfile() {
         .single();
 
     if (userData && !userError) {
-        if (userNameSpan) userNameSpan.textContent = userData.username;
+        renderHeaderAvatar(userData.username, userData.profile_picture_url);
 
-        const avatarPlaceholder = document.getElementById('avatar-placeholder');
-        const userAvatar = document.getElementById('user-avatar');
-
-        if (userData.profile_picture_url && userAvatar && avatarPlaceholder) {
-            userAvatar.src = userData.profile_picture_url;
-            userAvatar.classList.remove('hidden');
-            avatarPlaceholder.classList.add('hidden');
-        } else if (avatarPlaceholder) {
-            avatarPlaceholder.textContent = userData.username.charAt(0);
-        }
-
+        // Sincronizar preferencia de modo oscuro desde la base de datos si está definida
         if (typeof userData.dark_mode === 'boolean') {
             localStorage.setItem(DARK_MODE_STORAGE_KEY, String(userData.dark_mode));
             applyDarkMode(userData.dark_mode);
@@ -80,6 +87,7 @@ async function checkAuthAndLoadProfile() {
     return currentUserId;
 }
 
+// --- EVENTOS DE NAVEGACIÓN Y CONFIGURACIÓN ---
 profileTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
     profileDropdown?.classList.toggle('hidden');
@@ -112,6 +120,7 @@ darkModeSwitch?.addEventListener('change', async (e) => {
     showToast(isDark ? 'Modo oscuro activado' : 'Modo normal activado', 'success');
 });
 
+// --- INICIALIZACIÓN ---
 window.addEventListener('DOMContentLoaded', async () => {
     const initialDark = getSavedDarkMode();
     if (darkModeSwitch) darkModeSwitch.checked = initialDark;

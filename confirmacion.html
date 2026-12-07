@@ -6,7 +6,7 @@
     <title>¡Correo Confirmado! - Planify</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Estilos específicos adicionales para centrar el mensaje perfectamente en pantalla */
+        /* Centrado de pantalla completa para la vista de confirmación de correo */
         body.confirmation-body {
             display: flex;
             justify-content: center;
@@ -14,13 +14,12 @@
             min-height: 100vh;
             background-color: #f4f6f9;
             margin: 0;
-            font-family: sans-serif;
         }
         .confirmation-card {
-            background: white;
+            background: #ffffff;
             padding: 40px;
             border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             text-align: center;
             max-width: 450px;
             width: 90%;
@@ -30,25 +29,36 @@
             color: #28a745;
             margin-bottom: 20px;
         }
-        .redirect-text {
-            color: #666;
-            font-size: 14px;
-            margin-top: 20px;
+        .confirmation-title {
+            margin-top: 0;
+            color: #333333;
+        }
+        .confirmation-text {
+            color: #555555;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        .confirmation-btn {
+            display: inline-block;
+            text-decoration: none;
+            width: auto;
+            padding: 10px 25px;
         }
     </style>
 </head>
 <body class="confirmation-body">
 
-    <div class="confirmation-card">
-        <div class="success-icon">✨ 🔓 ✨</div>
-        <h2 style="margin-top: 0; color: #333;">Planify · ¡Autenticación Exitosa!</h2>
-        <p style="color: #555; line-height: 1.6; margin-bottom: 25px;">
+    <!-- Tarjeta de aviso tras verificar el correo electrónico -->
+    <main class="confirmation-card">
+        <div class="success-icon" aria-hidden="true">✨ 🔓 ✨</div>
+        <h2 class="confirmation-title">Planify · ¡Autenticación Exitosa!</h2>
+        <p class="confirmation-text">
             Tu enlace de correo se ha verificado correctamente. Ya tienes acceso completo a tu panel de Planify.
         </p>
-        
-        <a href="index.html" class="btn-primary" style="display: inline-block; text-decoration: none; width: auto; padding: 10px 25px;">
+        <a href="index.html" class="btn-primary confirmation-btn">
             Ir de vuelta al inicio de sesión
         </a>
-    </div>
+    </main>
+
 </body>
 </html>
