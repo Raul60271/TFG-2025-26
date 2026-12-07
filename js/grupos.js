@@ -254,6 +254,7 @@ const noGroupSelectedPanel = document.getElementById('no-group-selected');
 const selectedGroupName = document.getElementById('selected-group-name');
 const selectedGroupDesc = document.getElementById('selected-group-desc');
 const adminGroupActions = document.getElementById('admin-group-actions');
+const groupTaskFormCard = document.getElementById('group-task-form-card');
 
 // Referencias del Calendario Lateral de Grupos
 const groupCalendarSlot = document.getElementById('group-calendar-slot');
@@ -265,6 +266,20 @@ const prevMonthBtn = document.getElementById('prev-month-btn');
 const nextMonthBtn = document.getElementById('next-month-btn');
 
 let currentCalendarDate = new Date();
+
+// Referencias de Asignación / Visibilidad por usuario (Tabla group_task_assignments)
+const openAssignModalBtn = document.getElementById('open-assign-modal-btn');
+const assignTaskModal = document.getElementById('assign-task-modal');
+const assignMembersList = document.getElementById('assign-members-list');
+const assignAllBtn = document.getElementById('assign-all-btn');
+const unassignAllBtn = document.getElementById('unassign-all-btn');
+const hideAllBtn = document.getElementById('hide-all-btn');
+const cancelAssignModalBtn = document.getElementById('cancel-assign-modal-btn');
+const saveAssignModalBtn = document.getElementById('save-assign-modal-btn');
+
+let draftMemberStatuses = {}; // { [userId]: 'assigned' | 'unassigned' | 'hidden' }
+let tempMemberStatuses = {};
+let editingTaskForAssignment = null;
 
 // Referencias de Múltiples Archivos en Grupo (Botón y Modal)
 const openGroupFilesModalBtn = document.getElementById('open-group-files-modal-btn');
@@ -347,7 +362,6 @@ let groupTagToDeleteId = null;
 const groupTaskForm = document.getElementById('group-task-form');
 const groupTaskTitle = document.getElementById('group-task-title');
 const groupTaskDesc = document.getElementById('group-task-desc');
-const groupTaskAssignee = document.getElementById('group-task-assignee');
 const groupTaskDateInput = document.getElementById('group-task-date');
 const groupTasksList = document.getElementById('group-tasks-list');
 const addGroupTaskBtn = document.getElementById('add-group-task-btn');
@@ -410,6 +424,9 @@ function clearSelectedGroupView() {
     currentGroupMembers = [];
     allGroupTasks = [];
     groupTags = [];
+    draftMemberStatuses = {};
+    tempMemberStatuses = {};
+    editingTaskForAssignment = null;
     if (groupTasksList) groupTasksList.innerHTML = '';
     if (groupDetailPanel) groupDetailPanel.classList.add('hidden');
     if (noGroupSelectedPanel) noGroupSelectedPanel.classList.remove('hidden');
@@ -427,6 +444,293 @@ function hasGroupAdminPrivileges(group = currentGroup, userId = currentUserId) {
     if (group.admin_id === userId) return true;
     const member = currentGroupMembers.find(m => m.id === userId);
     return Boolean(member && member.role === 'admin');
+}
+
+function syncRolePanelsForCurrentGroup(group = currentGroup) {
+    const canManage = hasGroupAdminPrivileges(group);
+
+    if (adminGroupActions) {
+        if (canManage) {
+            adminGroupActions.classList.remove('hidden');
+            adminGroupActions.style.display = 'flex';
+        } else {
+            adminGroupActions.classList.add('hidden');
+            adminGroupActions.style.display = 'none';
+        }
+    }
+
+    if (groupTaskFormCard) {
+        groupTaskFormCard.classList.toggle('hidden', !canManage);
+    }
+}
+
+// --- HELPERS DE ASIGNACIÓN / VISIBILIDAD (TABLA group_task_assignments) ---
+function getDefaultStatusesForMembers() {
+    const map = {};
+    currentGroupMembers.forEach(m => {
+        map[m.id] = 'hidden';
+    });
+    return map;
+}
+
+function reconcileStatusesWithMembers(rawMap) {
+    const clean = {};
+    currentGroupMembers.forEach(m => {
+        const st = rawMap?.[m.id];
+        if (st === 'assigned' || st === 'unassigned' || st === 'hidden') {
+            clean[m.id] = st;
+        } else {
+            clean[m.id] = 'hidden';
+        }
+    });
+    return clean;
+}
+
+function renderAssignmentModalList() {
+    if (!assignMembersList) return;
+    assignMembersList.innerHTML = '';
+
+    if (currentGroupMembers.length === 0) {
+        assignMembersList.innerHTML = '<p class="empty-state" style="margin: 0; padding: 12px;">No hay miembros en el grupo.</p>';
+        return;
+    }
+
+    currentGroupMembers.forEach(member => {
+        const currentStatus = tempMemberStatuses[member.id] || 'hidden';
+        const roleLabel = member.role === 'creator'
+            ? ' (Creador)'
+            : (member.role === 'admin' ? ' (Admin)' : '');
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; flex-wrap: wrap;';
+
+        const label = document.createElement('span');
+        label.textContent = `${member.username}${roleLabel}`;
+        label.style.cssText = 'font-size: 13px; font-weight: 600;';
+
+        const btnsBox = document.createElement('div');
+        btnsBox.style.cssText = 'display: flex; gap: 6px; flex-wrap: wrap;';
+
+        const opts = [
+            { value: 'assigned', text: '➕ Asignar' },
+            { value: 'unassigned', text: '✖️ No asignar' },
+            { value: 'hidden', text: '➖ Oculto' }
+        ];
+
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-secondary';
+            btn.textContent = opt.text;
+            const active = currentStatus === opt.value;
+            btn.style.cssText = `padding: 5px 9px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer; ${
+                active ? 'background-color: #007bff; color: #ffffff; font-weight: 600;' : ''
+            }`;
+
+            btn.addEventListener('click', () => {
+                tempMemberStatuses[member.id] = opt.value;
+                renderAssignmentModalList();
+            });
+
+            btnsBox.appendChild(btn);
+        });
+
+        row.appendChild(label);
+        row.appendChild(btnsBox);
+        assignMembersList.appendChild(row);
+    });
+}
+
+function openAssignModalForCreation() {
+    if (!hasGroupAdminPrivileges()) {
+        showToast('Solo el creador o administradores pueden asignar tareas', 'error');
+        return;
+    }
+    editingTaskForAssignment = null;
+    tempMemberStatuses = reconcileStatusesWithMembers(draftMemberStatuses);
+    renderAssignmentModalList();
+    assignTaskModal.classList.remove('hidden');
+}
+
+function openAssignModalForTask(task) {
+    if (!hasGroupAdminPrivileges()) {
+        showToast('Solo el creador o administradores pueden gestionar asignación y visibilidad', 'error');
+        return;
+    }
+    editingTaskForAssignment = task;
+    tempMemberStatuses = reconcileStatusesWithMembers(task.member_statuses || {});
+    renderAssignmentModalList();
+    assignTaskModal.classList.remove('hidden');
+}
+
+async function upsertTaskAssignments(taskId, groupId, statusMap) {
+    const clean = reconcileStatusesWithMembers(statusMap);
+    const nowIso = new Date().toISOString();
+
+    const rows = Object.entries(clean).map(([userId, status]) => ({
+        task_id: taskId,
+        group_id: groupId,
+        user_id: userId,
+        status,
+        updated_at: nowIso
+    }));
+
+    if (rows.length > 0) {
+        const { error } = await supabase
+            .from('group_task_assignments')
+            .upsert(rows, { onConflict: 'task_id,user_id' });
+
+        if (error) {
+            throw new Error('Error al guardar asignaciones en group_task_assignments: ' + error.message);
+        }
+    }
+
+    const validIds = Object.keys(clean);
+    if (validIds.length > 0) {
+        const { data: existingRows } = await supabase
+            .from('group_task_assignments')
+            .select('id, user_id')
+            .eq('task_id', taskId);
+
+        const obsoleteIds = (existingRows || [])
+            .filter(r => !validIds.includes(r.user_id))
+            .map(r => r.id);
+
+        if (obsoleteIds.length > 0) {
+            await supabase
+                .from('group_task_assignments')
+                .delete()
+                .in('id', obsoleteIds);
+        }
+    }
+
+    return clean;
+}
+
+async function ensureDefaultAssignmentsForNewMember(newUserId) {
+    if (!currentGroup || allGroupTasks.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const rows = allGroupTasks.map(task => ({
+        task_id: task.id,
+        group_id: currentGroup.id,
+        user_id: newUserId,
+        status: 'hidden',
+        updated_at: nowIso
+    }));
+
+    await supabase
+        .from('group_task_assignments')
+        .upsert(rows, { onConflict: 'task_id,user_id' });
+}
+
+function initAssignmentModal() {
+    if (!assignTaskModal) return;
+
+    if (openAssignModalBtn) {
+        openAssignModalBtn.addEventListener('click', openAssignModalForCreation);
+    }
+
+    // Botones rápidos: solo cambian tempMemberStatuses sin cerrar ni guardar
+    if (assignAllBtn) {
+        assignAllBtn.addEventListener('click', () => {
+            currentGroupMembers.forEach(m => {
+                tempMemberStatuses[m.id] = 'assigned';
+            });
+            renderAssignmentModalList();
+        });
+    }
+
+    if (unassignAllBtn) {
+        unassignAllBtn.addEventListener('click', () => {
+            currentGroupMembers.forEach(m => {
+                tempMemberStatuses[m.id] = 'unassigned';
+            });
+            renderAssignmentModalList();
+        });
+    }
+
+    if (hideAllBtn) {
+        hideAllBtn.addEventListener('click', () => {
+            currentGroupMembers.forEach(m => {
+                tempMemberStatuses[m.id] = 'hidden';
+            });
+            renderAssignmentModalList();
+        });
+    }
+
+    if (cancelAssignModalBtn) {
+        cancelAssignModalBtn.addEventListener('click', () => {
+            tempMemberStatuses = {};
+            editingTaskForAssignment = null;
+            assignTaskModal.classList.add('hidden');
+        });
+    }
+
+    if (saveAssignModalBtn) {
+        saveAssignModalBtn.addEventListener('click', async () => {
+            const finalClean = reconcileStatusesWithMembers(tempMemberStatuses);
+
+            try {
+                if (editingTaskForAssignment) {
+                    const task = editingTaskForAssignment;
+                    const prevStates = reconcileStatusesWithMembers(task.member_statuses || {});
+
+                    await upsertTaskAssignments(task.id, currentGroup.id, finalClean);
+
+                    const assignedIds = Object.entries(finalClean)
+                        .filter(([, st]) => st === 'assigned')
+                        .map(([uid]) => uid);
+                    const primaryAssignee = assignedIds[0] || null;
+
+                    const { error: updateTaskErr } = await supabase
+                        .from('group_tasks')
+                        .update({ assigned_to: primaryAssignee })
+                        .eq('id', task.id);
+
+                    if (updateTaskErr) throw updateTaskErr;
+
+                    for (const uid of assignedIds) {
+                        if (uid !== currentUserId && prevStates[uid] !== 'assigned') {
+                            await notifyGroupTaskAssigned(
+                                uid,
+                                currentGroup.id,
+                                task.id,
+                                currentGroup.name,
+                                task.title
+                            );
+                        }
+                    }
+
+                    showToast('Asignación y visibilidad guardadas', 'success');
+                    assignTaskModal.classList.add('hidden');
+                    editingTaskForAssignment = null;
+                    await loadGroupTasks();
+                } else {
+                    draftMemberStatuses = finalClean;
+                    assignTaskModal.classList.add('hidden');
+                }
+            } catch (err) {
+                showToast(err.message || 'Error al guardar asignación', 'error');
+            }
+        });
+    }
+}
+
+// --- VISIBILIDAD Y PERMISOS SOBRE UNA TAREA PARA EL USUARIO ACTUAL ---
+function getCurrentUserTaskStatus(task) {
+    const st = task?.member_statuses?.[currentUserId];
+    return (st === 'assigned' || st === 'unassigned' || st === 'hidden') ? st : 'hidden';
+}
+
+function isTaskVisibleToUser(task) {
+    if (hasGroupAdminPrivileges()) return true;
+    const status = getCurrentUserTaskStatus(task);
+    return status === 'assigned' || status === 'unassigned';
+}
+
+function canUserInteractWithAssignedTaskContent(task) {
+    if (hasGroupAdminPrivileges()) return true;
+    return getCurrentUserTaskStatus(task) === 'assigned';
 }
 
 // --- NOTIFICACIONES TOAST ---
@@ -566,6 +870,10 @@ function openGroupFilesModalForCreate() {
 }
 
 function openGroupFilesModalForTask(task) {
+    if (!hasGroupAdminPrivileges()) {
+        showToast('Solo el creador o administradores pueden gestionar archivos de una tarea', 'error');
+        return;
+    }
     editingGroupTaskForFiles = task;
     const existingFiles = Array.isArray(task.files) ? task.files : [];
     tempGroupPendingFiles = existingFiles.map(rec => ({
@@ -1234,17 +1542,10 @@ async function selectGroup(group) {
     selectedGroupDesc.textContent = group.description || 'Sin descripción disponible.';
 
     await loadGroupMembers(group);
-
-    const canManage = hasGroupAdminPrivileges(group);
-    if (canManage) {
-        adminGroupActions.classList.remove('hidden');
-        adminGroupActions.style.display = 'flex';
-    } else {
-        adminGroupActions.classList.add('hidden');
-        adminGroupActions.style.display = 'none';
-    }
-
+    syncRolePanelsForCurrentGroup(group);
     syncLeaveGroupButtonVisibility(group);
+
+    draftMemberStatuses = getDefaultStatusesForMembers();
 
     if (groupSearchTaskInput) groupSearchTaskInput.value = '';
     if (groupFilterFileSelect) groupFilterFileSelect.value = 'all';
@@ -1292,6 +1593,8 @@ function renderGroupCalendar() {
         calendarGrid.appendChild(emptyCell);
     }
 
+    const visibleTasks = allGroupTasks.filter(isTaskVisibleToUser);
+
     for (let day = 1; day <= totalDays; day++) {
         const dayCell = document.createElement('div');
         dayCell.className = 'calendar-day';
@@ -1310,7 +1613,7 @@ function renderGroupCalendar() {
             dayCell.classList.add('selected');
         }
 
-        const hasTaskOnThisDay = allGroupTasks.some(task => doesTaskOccurOnDate(task, dateString));
+        const hasTaskOnThisDay = visibleTasks.some(task => doesTaskOccurOnDate(task, dateString));
         if (hasTaskOnThisDay) {
             dayCell.classList.add('has-task');
         }
@@ -1381,30 +1684,11 @@ async function loadGroupMembers(group) {
         });
     }
 
-    groupTaskAssignee.innerHTML = '';
-    const canAssign = hasGroupAdminPrivileges(group);
-
-    if (canAssign) {
-        currentGroupMembers.forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            const roleSuffix = m.id === currentUserId
-                ? (m.role === 'creator' ? '(Tú - Creador)' : '(Tú - Admin)')
-                : (m.role === 'creator' ? 'Creador' : (m.role === 'admin' ? 'Admin' : 'Miembro'));
-            opt.textContent = `${m.username} ${roleSuffix}`;
-            groupTaskAssignee.appendChild(opt);
-        });
-        groupTaskAssignee.disabled = false;
-    } else {
-        const opt = document.createElement('option');
-        opt.value = currentUserId;
-        opt.textContent = 'Asignada a mí automáticamente';
-        groupTaskAssignee.appendChild(opt);
-        groupTaskAssignee.disabled = true;
-    }
+    syncRolePanelsForCurrentGroup(group);
+    draftMemberStatuses = reconcileStatusesWithMembers(draftMemberStatuses);
 }
 
-// --- CARGAR Y FILTRAR TAREAS DEL GRUPO (CON ETIQUETAS Y ARCHIVOS RELACIONADOS) ---
+// --- CARGAR Y FILTRAR TAREAS DEL GRUPO (CON ETIQUETAS, ARCHIVOS Y group_task_assignments) ---
 async function loadGroupTasks() {
     let tasks = null;
 
@@ -1453,10 +1737,42 @@ async function loadGroupTasks() {
         }));
     }
 
-    const normalizedTasks = tasks.map(t => ({
-        ...t,
-        files: Array.isArray(t.group_task_files) ? t.group_task_files : []
-    }));
+    const taskIds = tasks.map(t => t.id);
+    let assignmentsByTaskId = {};
+
+    if (taskIds.length > 0) {
+        const { data: assignmentRows, error: assignErr } = await supabase
+            .from('group_task_assignments')
+            .select('task_id, user_id, status')
+            .in('task_id', taskIds);
+
+        if (!assignErr && Array.isArray(assignmentRows)) {
+            assignmentsByTaskId = assignmentRows.reduce((acc, row) => {
+                if (!acc[row.task_id]) acc[row.task_id] = {};
+                acc[row.task_id][row.user_id] = row.status;
+                return acc;
+            }, {});
+        }
+    }
+
+    const normalizedTasks = tasks.map(t => {
+        const rawMap = assignmentsByTaskId[t.id] || {};
+        const mergedMap = {};
+        currentGroupMembers.forEach(m => {
+            mergedMap[m.id] = rawMap[m.id] || 'hidden';
+        });
+        Object.keys(rawMap).forEach(uid => {
+            if (!(uid in mergedMap)) {
+                mergedMap[uid] = rawMap[uid];
+            }
+        });
+
+        return {
+            ...t,
+            files: Array.isArray(t.group_task_files) ? t.group_task_files : [],
+            member_statuses: mergedMap
+        };
+    });
 
     allGroupTasks = await syncRecurringGroupTasksToUpcomingDates(normalizedTasks);
     applyGroupFiltersAndRender();
@@ -1472,6 +1788,8 @@ function applyGroupFiltersAndRender() {
     const dateFilter = groupFilterDateInput ? groupFilterDateInput.value : '';
 
     const filteredTasks = allGroupTasks.filter(task => {
+        if (!isTaskVisibleToUser(task)) return false;
+
         const matchesTitle = task.title.toLowerCase().includes(searchTerm);
         const hasFiles = Array.isArray(task.files) && task.files.length > 0;
 
@@ -1502,6 +1820,11 @@ function applyGroupFiltersAndRender() {
 
 // --- COMPLETAR TAREA DE GRUPO (CON REPROGRAMACIÓN PERIÓDICA) ---
 async function toggleGroupTaskCompletion(task) {
+    if (!canUserInteractWithAssignedTaskContent(task)) {
+        showToast('Solo los usuarios asignados, administradores o el creador pueden completar esta tarea', 'error');
+        return;
+    }
+
     const recType = task.recurrence_type || 'none';
 
     if (recType !== 'none') {
@@ -1560,7 +1883,7 @@ function renderGroupTasks(tasks) {
     const todayStr = formatLocalDate(new Date());
 
     tasks.forEach(task => {
-        const canModify = canManage || task.assigned_to === currentUserId;
+        const canActAsAssigned = canUserInteractWithAssignedTaskContent(task);
 
         const item = document.createElement('div');
         item.className = `task-item ${task.is_completed ? 'completed' : ''}`;
@@ -1591,8 +1914,20 @@ function renderGroupTasks(tasks) {
             `;
         }
 
-        const assigneeUser = currentGroupMembers.find(m => m.id === task.assigned_to);
-        const assigneeName = assigneeUser ? assigneeUser.username : 'No asignado';
+        const statuses = task.member_statuses || {};
+        const assignedNames = Object.entries(statuses)
+            .filter(([, st]) => st === 'assigned')
+            .map(([uid]) => currentGroupMembers.find(m => m.id === uid)?.username)
+            .filter(Boolean);
+
+        const hiddenNames = Object.entries(statuses)
+            .filter(([, st]) => st === 'hidden')
+            .map(([uid]) => currentGroupMembers.find(m => m.id === uid)?.username)
+            .filter(Boolean);
+
+        const assigneeLabelText = assignedNames.length > 0
+            ? `👤 Asignado: <strong>${assignedNames.join(', ')}</strong>`
+            : '👤 <strong>No asignado</strong>';
 
         let dueDateMarkup = '';
         if (task.due_date) {
@@ -1608,39 +1943,42 @@ function renderGroupTasks(tasks) {
             `;
         }
 
-        let assigneeElementMarkup = '';
-        if (canManage) {
-            assigneeElementMarkup = `
-                <select class="change-assignee-select" title="Cambiar destinatario de la tarea" style="background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.2); color: inherit; font-size: 12px; padding: 3px 8px; border-radius: 4px; font-weight: 500; cursor: pointer; font-family: inherit; outline: none;">
-                    ${currentGroupMembers.map(m => `
-                        <option value="${m.id}" ${m.id === task.assigned_to ? 'selected' : ''} style="background: #fff; color: #333;">
-                            👤 Destinado: ${m.username} ${m.id === currentUserId ? '(Tú)' : ''}
-                        </option>
-                    `).join('')}
-                </select>
-            `;
-        } else {
-            assigneeElementMarkup = `
-                <button class="btn-icon-assignee" style="background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.2); color: inherit; font-size: 12px; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; cursor: default;">
-                    👤 Destinado: <strong>${assigneeName}</strong>
-                </button>
-            `;
-        }
+        const hiddenBadgeMarkup = (canManage && hiddenNames.length > 0)
+            ? `
+                <span style="font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.12); color: inherit; border: 1px solid rgba(0,0,0,0.2);">
+                    🙈 Oculta para: ${hiddenNames.join(', ')}
+                </span>
+            `
+            : '';
+
+        const assigneeElementMarkup = `
+            <span class="btn-icon-assignee" style="background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.2); color: inherit; font-size: 12px; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; font-weight: 500;">
+                ${assigneeLabelText}
+            </span>
+        `;
 
         const taskFiles = Array.isArray(task.files) ? task.files : [];
         let filesMarkup = '';
         if (taskFiles.length > 0) {
-            const linksHtml = taskFiles.map(f => `
-                <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="font-size: 13px; color: inherit; text-decoration: underline; opacity: 0.9; display: inline-flex; align-items: center; gap: 4px;">
-                    📎 ${f.name}
-                </a>
-            `).join('');
+            if (canActAsAssigned) {
+                const linksHtml = taskFiles.map(f => `
+                    <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="font-size: 13px; color: inherit; text-decoration: underline; opacity: 0.9; display: inline-flex; align-items: center; gap: 4px;">
+                        🖇️ ${f.name}
+                    </a>
+                `).join('');
 
-            filesMarkup = `
-                <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-                    ${linksHtml}
-                </div>
-            `;
+                filesMarkup = `
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                        ${linksHtml}
+                    </div>
+                `;
+            } else {
+                filesMarkup = `
+                    <span style="font-size: 12px; opacity: 0.75;">
+                        🔒 ${taskFiles.length} archivo${taskFiles.length > 1 ? 's' : ''} (no disponible sin asignación)
+                    </span>
+                `;
+            }
         }
 
         item.innerHTML = `
@@ -1650,6 +1988,7 @@ function renderGroupTasks(tasks) {
                     ${tagBadgeMarkup}
                     ${recurrenceBadgeMarkup}
                     ${dueDateMarkup}
+                    ${hiddenBadgeMarkup}
                 </div>
                 ${task.description ? `<p class="task-description-text" style="color: inherit; opacity: 0.85;"></p>` : ''}
                 
@@ -1660,18 +1999,23 @@ function renderGroupTasks(tasks) {
             </div>
             
             <div class="task-actions">
-                ${canModify ? `
+                ${canManage ? `
+                    <button type="button" class="btn-icon assign-task-btn" title="Asignación y visibilidad" style="cursor:pointer; color: inherit;">
+                        👥
+                    </button>
                     <button type="button" class="btn-icon edit-group-files-btn" title="${taskFiles.length > 0 ? 'Gestionar archivos' : 'Añadir archivos'}" style="cursor:pointer; color: inherit;">
                         🔄
                     </button>
                 ` : ''}
                 
-                <button class="btn-icon complete-btn" title="${task.recurrence_type && task.recurrence_type !== 'none' ? 'Completar y programar siguiente fecha' : (task.is_completed ? 'Desmarcar' : 'Completar')}" style="color: inherit;" ${!canModify ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
-                    ${task.is_completed ? '✅' : '⬜'}
-                </button>
+                ${canActAsAssigned ? `
+                    <button type="button" class="btn-icon complete-btn" title="${task.recurrence_type && task.recurrence_type !== 'none' ? 'Completar y programar siguiente fecha' : (task.is_completed ? 'Desmarcar' : 'Completar')}" style="color: inherit;">
+                        ${task.is_completed ? '✅' : '⬜'}
+                    </button>
+                ` : ''}
                 
-                ${canModify ? `
-                    <button class="btn-icon delete-task-btn" title="Borrar" style="color: inherit;">🗑️</button>
+                ${canManage ? `
+                    <button type="button" class="btn-icon delete-task-btn" title="Borrar" style="color: inherit;">🗑️</button>
                 ` : ''}
             </div>
         `;
@@ -1681,51 +2025,23 @@ function renderGroupTasks(tasks) {
             if (descEl) descEl.textContent = task.description;
         }
 
-        if (canManage) {
-            const assigneeSelect = item.querySelector('.change-assignee-select');
-            if (assigneeSelect) {
-                assigneeSelect.addEventListener('change', async (e) => {
-                    const newAssigneeId = e.target.value;
-                    try {
-                        const { error: updateAssigneeErr } = await supabase
-                            .from('group_tasks')
-                            .update({ assigned_to: newAssigneeId })
-                            .eq('id', task.id);
-
-                        if (updateAssigneeErr) throw updateAssigneeErr;
-
-                        if (newAssigneeId !== task.assigned_to && newAssigneeId !== currentUserId) {
-                            await notifyGroupTaskAssigned(
-                                newAssigneeId,
-                                currentGroup.id,
-                                task.id,
-                                currentGroup.name,
-                                task.title
-                            );
-                        }
-
-                        showToast('Destinatario de la tarea actualizado con éxito', 'success');
-                        await loadGroupTasks();
-                    } catch (err) {
-                        showToast('Error al reasignar destinatario: ' + err.message, 'error');
-                    }
-                });
-            }
+        const assignBtn = item.querySelector('.assign-task-btn');
+        if (assignBtn) {
+            assignBtn.addEventListener('click', () => openAssignModalForTask(task));
         }
 
         const completeBtn = item.querySelector('.complete-btn');
-        completeBtn.addEventListener('click', async () => {
-            if (!canModify) return;
-            await toggleGroupTaskCompletion(task);
-        });
+        if (completeBtn) {
+            completeBtn.addEventListener('click', async () => {
+                await toggleGroupTaskCompletion(task);
+            });
+        }
 
-        if (canModify) {
-            const editFilesBtn = item.querySelector('.edit-group-files-btn');
-            if (editFilesBtn) {
-                editFilesBtn.addEventListener('click', () => {
-                    openGroupFilesModalForTask(task);
-                });
-            }
+        const editFilesBtn = item.querySelector('.edit-group-files-btn');
+        if (editFilesBtn) {
+            editFilesBtn.addEventListener('click', () => {
+                openGroupFilesModalForTask(task);
+            });
         }
 
         const delBtn = item.querySelector('.delete-task-btn');
@@ -1766,9 +2082,14 @@ if (groupClearFiltersBtn) {
     });
 }
 
-// --- CREAR TAREA DENTRO DEL GRUPO (CON MÚLTIPLES ARCHIVOS) ---
+// --- CREAR TAREA DENTRO DEL GRUPO (CON MÚLTIPLES ARCHIVOS Y group_task_assignments) ---
 groupTaskForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    if (!hasGroupAdminPrivileges()) {
+        showToast('Solo el creador o administradores pueden crear tareas en el grupo', 'error');
+        return;
+    }
 
     const recurrenceType = groupTaskRecurrenceInput ? groupTaskRecurrenceInput.value : 'none';
     if (recurrenceType === 'weekly' && savedGroupWeeklyDays.length === 0) {
@@ -1781,7 +2102,6 @@ groupTaskForm.addEventListener('submit', async (e) => {
 
     const title = groupTaskTitle.value.trim();
     const description = groupTaskDesc.value;
-    const assignedTo = groupTaskAssignee.value;
     const tagId = groupTaskTagInput && groupTaskTagInput.value ? groupTaskTagInput.value : null;
     const todayStr = formatLocalDate(new Date());
 
@@ -1799,6 +2119,12 @@ groupTaskForm.addEventListener('submit', async (e) => {
         dueDate = getUpcomingDate(dueDate, recurrenceType, savedGroupWeeklyDays, anchorDate, todayStr);
     }
 
+    const cleanStatuses = reconcileStatusesWithMembers(draftMemberStatuses);
+    const assignedIds = Object.entries(cleanStatuses)
+        .filter(([, st]) => st === 'assigned')
+        .map(([uid]) => uid);
+    const primaryAssignee = assignedIds[0] || null;
+
     const filesToUpload = [...confirmedGroupPendingFiles];
     const uploadedRecords = [];
 
@@ -1814,7 +2140,7 @@ groupTaskForm.addEventListener('submit', async (e) => {
                 group_id: currentGroup.id,
                 title: title,
                 description: description || null,
-                assigned_to: assignedTo,
+                assigned_to: primaryAssignee,
                 created_by: currentUserId,
                 tag_id: tagId,
                 due_date: dueDate,
@@ -1827,6 +2153,8 @@ groupTaskForm.addEventListener('submit', async (e) => {
             .single();
 
         if (insErr) throw insErr;
+
+        await upsertTaskAssignments(createdTask.id, currentGroup.id, cleanStatuses);
 
         if (uploadedRecords.length > 0 && createdTask) {
             const rowsToInsert = uploadedRecords.map(rec => ({
@@ -1845,12 +2173,15 @@ groupTaskForm.addEventListener('submit', async (e) => {
             }
         }
 
-        if (createdTask && assignedTo && assignedTo !== currentUserId) {
-            await notifyGroupTaskAssigned(assignedTo, currentGroup.id, createdTask.id, currentGroup.name, title);
+        for (const uid of assignedIds) {
+            if (uid !== currentUserId) {
+                await notifyGroupTaskAssigned(uid, currentGroup.id, createdTask.id, currentGroup.name, title);
+            }
         }
 
         showToast('¡Tarea añadida con éxito!', 'success');
         groupTaskForm.reset();
+        draftMemberStatuses = getDefaultStatusesForMembers();
         resetGroupPendingFiles();
         selectGroupCreationTag(null);
         resetGroupRecurrencePicker();
@@ -1868,7 +2199,7 @@ groupTaskForm.addEventListener('submit', async (e) => {
 
 // --- GUARDAR ARCHIVOS EDITADOS DE UNA TAREA DE GRUPO EXISTENTE ---
 async function saveEditedGroupTaskFiles(task, finalItems) {
-    if (!currentGroup) return;
+    if (!currentGroup || !hasGroupAdminPrivileges()) return;
     showToast('Actualizando archivos...', 'success');
 
     const currentExistingFiles = Array.isArray(task.files) ? task.files : [];
@@ -2109,9 +2440,10 @@ addMemberForm.addEventListener('submit', async (e) => {
 
         if (insErr) throw insErr;
 
+        await ensureDefaultAssignmentsForNewMember(targetUser.id);
         await notifyGroupAdded(targetUser.id, currentGroup.id, currentGroup.name);
 
-        showToast('¡Usuario añadido al grupo!', 'success');
+        showToast('¡Usuario añadido al grupo con tareas existentes en oculto por defecto!', 'success');
         memberEmailInput.value = '';
 
         await loadGroupMembers(currentGroup);
@@ -2183,6 +2515,7 @@ if (confirmDeleteGroupBtn) {
 
             const taskIds = allGroupTasks.map(t => t.id);
             if (taskIds.length > 0) {
+                await supabase.from('group_task_assignments').delete().in('task_id', taskIds);
                 await supabase.from('group_task_files').delete().in('task_id', taskIds);
             }
 
@@ -2313,6 +2646,7 @@ confirmKickBtn.addEventListener('click', async () => {
 // --- INICIALIZACIÓN ---
 window.addEventListener('DOMContentLoaded', async () => {
     applyDarkMode(getSavedDarkMode());
+    initAssignmentModal();
     initGroupFilesModal();
     initGroupRecurrenceModal();
     initGroupNewTagColorGrid();

@@ -1255,7 +1255,7 @@ function renderTasks(tasks) {
         if (taskFiles.length > 0) {
             const linksHtml = taskFiles.map(f => `
                 <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="font-size: 13px; color: inherit; text-decoration: underline; opacity: 0.9; display: inline-flex; align-items: center; gap: 4px;">
-                    📎 ${f.name}
+                    🖇️ ${f.name}
                 </a>
             `).join('');
 

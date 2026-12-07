@@ -91,7 +91,7 @@
                         </div>
                     </div>
 
-                    <div class="task-form-card" style="margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                    <div id="group-task-form-card" class="task-form-card" style="margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
                         <h4 style="margin-top: 0; margin-bottom: 15px;">Nueva Tarea de Grupo</h4>
                         <form id="group-task-form">
                             <div class="form-group">
@@ -100,18 +100,12 @@
                             <div class="form-group">
                                 <textarea id="group-task-desc" placeholder="Descripción (opcional)" rows="2" style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; resize: vertical;"></textarea>
                             </div>
-                            
-                            <div class="form-group" id="assignee-block" style="margin-bottom: 15px;">
-                                <label for="group-task-assignee" style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">Asignar a:</label>
-                                <select id="group-task-assignee" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
-                                </select>
-                            </div>
 
                             <!-- FILA 1 DE OPCIONES: Archivos y Etiqueta -->
                             <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <button type="button" id="open-group-files-modal-btn" class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; border: none; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px;">
-                                        📎 Adjuntar archivos (opcional)
+                                        🖇️ Adjuntar archivos (opcional)
                                     </button>
                                     <span id="group-files-count-display" class="file-name" style="font-size: 13px;">Ningún archivo...</span>
                                 </div>
@@ -130,19 +124,25 @@
                                 </div>
                             </div>
 
-                            <!-- FILA 2 DE OPCIONES: Repetición periódica junto a la Fecha -->
-                            <div class="form-group" style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
-                                <button type="button" id="open-group-recurrence-modal-btn" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; border: none; cursor: pointer; font-size: 13px;" title="Configurar repetición periódica">
-                                    <span>🔁</span>
-                                    <span id="group-task-recurrence-preview-text">No repetir</span>
+                            <!-- FILA 2 DE OPCIONES: Asignar / Visibilidad a la izquierda, Repetición y Fecha a la derecha -->
+                            <div class="form-group" id="assignee-block" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" id="open-assign-modal-btn" class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; border: none; height: 35px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px;">
+                                    👥 Asignar / Visibilidad
                                 </button>
-                                <input type="hidden" id="group-task-recurrence-value" value="none">
 
-                                <div>
-                                    <label class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0;">
-                                        📅 
-                                        <input type="date" id="group-task-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
-                                    </label>
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto;">
+                                    <button type="button" id="open-group-recurrence-modal-btn" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; border: none; cursor: pointer; font-size: 13px;" title="Configurar repetición periódica">
+                                        <span>🔁</span>
+                                        <span id="group-task-recurrence-preview-text">No repetir</span>
+                                    </button>
+                                    <input type="hidden" id="group-task-recurrence-value" value="none">
+
+                                    <div>
+                                        <label class="btn-secondary" style="cursor: pointer; padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; height: 35px; box-sizing: border-box; margin: 0;">
+                                            📅 
+                                            <input type="date" id="group-task-date" style="background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; outline: none;">
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
 
@@ -161,7 +161,7 @@
                             
                             <!-- 2. Filtro de Archivo -->
                             <select id="group-filter-file" class="btn-secondary" style="padding: 6px 10px; border: none; font-size: 13px; outline: none; cursor: pointer; font-family: inherit; height: 35px; box-sizing: border-box;">
-                                <option value="all">📎 Archivos (Todos)</option>
+                                <option value="all">🖇️ Archivos (Todos)</option>
                                 <option value="with">Con archivo</option>
                                 <option value="without">Sin archivo</option>
                             </select>
@@ -239,10 +239,44 @@
 
     </main>
 
+    <!-- MODAL PARA ASIGNAR / OCULTAR TAREA A MIEMBROS DEL GRUPO -->
+    <div id="assign-task-modal" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 520px; text-align: left;">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; text-align: center;">
+                👥 Asignación y visibilidad por miembro
+            </h3>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; margin-bottom: 14px;">
+                <button type="button" id="assign-all-btn" class="btn-secondary" style="padding: 6px 10px; font-size: 12.5px; border: none;">
+                    ➕ Asignar a todos
+                </button>
+                <button type="button" id="unassign-all-btn" class="btn-secondary" style="padding: 6px 10px; font-size: 12.5px; border: none;">
+                    ✖️ No asignar a todos
+                </button>
+                <button type="button" id="hide-all-btn" class="btn-secondary" style="padding: 6px 10px; font-size: 12.5px; border: none;">
+                    ➖ Oculto para todos
+                </button>
+            </div>
+
+            <div id="assign-members-list" style="max-height: 280px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 8px;">
+                <p class="empty-state" style="margin: 0; padding: 12px;">Cargando miembros...</p>
+            </div>
+
+            <p style="font-size: 12px; margin: 10px 0 0 0; opacity: 0.85;">
+                Por defecto, las tareas empiezan en oculto. El creador y los administradores siempre ven y pueden gestionar todas las tareas del grupo.
+            </p>
+
+            <div class="modal-actions" style="margin-top: 18px;">
+                <button type="button" id="cancel-assign-modal-btn" class="btn-secondary">Cancelar</button>
+                <button type="button" id="save-assign-modal-btn" class="btn-primary" style="width: auto; flex-grow: 1;">Guardar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL PARA GESTIONAR MÚLTIPLES ARCHIVOS DE TAREA DE GRUPO -->
     <div id="group-task-files-modal" class="modal-overlay hidden">
         <div class="modal-card">
-            <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;">📎 Archivos adjuntos</h3>
+            <h3 style="margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;">🖇️ Archivos adjuntos</h3>
             
             <input type="file" id="group-task-file-input" multiple class="hidden-file-input" style="display: none;">
 
