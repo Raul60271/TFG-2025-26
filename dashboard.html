@@ -11,7 +11,9 @@
 
     <!-- Cabecera principal de navegación y perfil -->
     <header class="navbar" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;">
-        <div class="logo" style="justify-self: start;">Planify</div>
+        <a href="dashboard.html" class="logo" style="justify-self: start;" title="Ir a Personal">
+            <img src="img/logoN.png" alt="Planify" class="navbar-logo-img">
+        </a>
         <nav class="nav-links" style="justify-self: center; display: flex; align-items: center; gap: 20px;">
             <a href="dashboard.html" class="active">Personal</a>
             <a href="grupos.html">Grupos</a>
@@ -28,9 +30,9 @@
                 <span id="user-name">Cargando...</span>
             </div>
             <div class="dropdown-content hidden" id="profile-dropdown">
-                <a href="perfil.html">⚙️ Mi Perfil</a>
-                <a href="configuracion.html">⚙️ Configuración</a>
-                <a href="#" id="logout-btn" class="text-danger">🚪 Cerrar Sesión</a>
+                <a href="perfil.html">Mi Perfil</a>
+                <a href="configuracion.html">Configuración</a>
+                <a href="#" id="logout-btn" class="text-danger">Cerrar Sesión</a>
             </div>
         </div>
     </header>
@@ -131,7 +133,7 @@
                         <input type="text" id="search-task" class="btn-secondary" placeholder="🔍 Buscar tarea..." style="padding: 6px 12px; border: none; font-size: 13px; outline: none; font-family: inherit; height: 35px; box-sizing: border-box; width: 140px;">
 
                         <select id="filter-file" class="filter-select-clean" aria-label="Filtrar por archivos">
-                            <option value="all">🖇️ Archivos (Todos)</option>
+                            <option value="all">Archivos (Todos)</option>
                             <option value="with">Con archivo</option>
                             <option value="without">Sin archivo</option>
                         </select>

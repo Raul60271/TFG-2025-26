@@ -24,6 +24,23 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
+/* Logotipo en pantallas de autenticación (login, registro, recuperación, confirmación) */
+.auth-logo-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.auth-logo-img {
+    max-height: 54px;
+    max-width: 220px;
+    width: auto;
+    height: auto;
+    display: block;
+    object-fit: contain;
+}
+
 .form-group {
     margin-bottom: 15px;
 }
@@ -120,6 +137,16 @@ body {
     font-weight: bold;
     color: #007bff;
     justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.navbar-logo-img {
+    height: 36px;
+    width: auto;
+    display: block;
+    object-fit: contain;
 }
 
 .nav-links {
@@ -1251,5 +1278,9 @@ body.dashboard-body.dark-mode .notes-status {
     .nav-links a {
         margin: 0 8px;
         font-size: 14px;
+    }
+
+    .navbar-logo-img {
+        height: 28px;
     }
 }
