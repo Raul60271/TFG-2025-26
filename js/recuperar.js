@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js';
 
-const RESET_REDIRECT_URL = 'https://gestordetareastfgraulsanromanduran.netlify.app/actualizar-password.html';
+const RESET_REDIRECT_URL = 'https://planifygdt.netlify.app/actualizar-password.html';
 
 // --- REFERENCIAS AL DOM ---
 const recoveryForm = document.getElementById('recovery-form');
